@@ -8,29 +8,14 @@
 
            curl -fsSL https://getmoshi.app/install.sh | sh
 
-       which this repo does not do. That installer resolves "latest" at run
-       time, so what lands depends on the day; it verifies a checksums.txt
-       fetched from the same host as the binary, which is trust-on-first-use
-       rather than provenance; and it silently skips verification entirely when
-       checksums.txt is unavailable. Pinning the version and the hash here
-       gives up its convenience and keeps the one property that matters: this
-       machine gets the same bytes every time, and a change is a failed apply
-       rather than a surprise.
+       which this repo does not do. The official installer tracks the latest
+       release; this external resolves the current version from the CDN's
+       latest/version.txt endpoint, then fetches that versioned artifact on
+       chezmoi's normal weekly cadence.
 
-       Same caveat as devpod's hash next door, and worth repeating rather than
-       assuming a reader will go and look: the hash was taken from the served
-       artifact and cross-checked against upstream's own published
-       checksums.txt for v0.4.50. Those two agreeing proves the download was
-       not tampered with in transit today. It does not prove anything about
-       what upstream published, because both come from the same origin.
-
-       Bump by hand, version and hash together:
-           v=v0.4.50  # or whatever cdn.getmoshi.app/hook/latest/version.txt says
-           curl -fsSL "https://cdn.getmoshi.app/hook/$v/checksums.txt" \
-             | grep moshi-hook_Linux_x86_64.tar.gz
-
-       Renovate has no datasource for a bare CDN, so nothing proposes these —
-       which is the same position pass-cli is in, and the reason both say so.
+       This deliberately drops the checksum: the latest URL is mutable, so a
+       fixed hash would make the next release fail by design. The tradeoff is
+       intentional for this fast-moving, host-only agent companion.
 
        And the bump is not finished there. The Claude Code hooks this daemon
        needs live in dot_claude/modify_settings.json rather than being written
@@ -39,12 +24,11 @@
        and new installers against a scratch HOME — docs/design-notes.md,
        "Bumping moshi-hook means diffing its hook installer". */ -}}
 {{- if and (contains " personal " (includeTemplate "profiles" .)) (eq .chezmoi.os "linux") (eq .chezmoi.arch "amd64") -}}
-{{ $moshiHookVersion := "v0.4.50" }}
+{{ $moshiHookVersion := trim (output "curl" "-fsSL" "https://cdn.getmoshi.app/hook/latest/version.txt") }}
 [".local/bin/moshi-hook"]
 type = "archive-file"
 executable = true
 path = "moshi-hook"
 url = "https://cdn.getmoshi.app/hook/{{ $moshiHookVersion }}/moshi-hook_Linux_x86_64.tar.gz"
-checksum.sha256 = "793c56b2f02c3e3436e2f82523bb6e1538bfff4de3ec98b6b1e9270d6f167da3"
 refreshPeriod = "168h"
 {{- end -}}
