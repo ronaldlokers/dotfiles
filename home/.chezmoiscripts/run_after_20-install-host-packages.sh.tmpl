@@ -199,7 +199,7 @@ for pkg in "${!PACKAGE_GROUPS[@]}"; do
 	# The group is created by the package that needs it, so it can be absent on a
 	# machine where installation failed.
 	getent group "$group" >/dev/null 2>&1 || continue
-	id -nG "$user" | tr ' ' '\n' | grep -qx "$group" && continue
+	id -nG "$user" | tr ' ' '\n' | grep -x "$group" >/dev/null && continue
 
 	echo "[packages] adding $user to '$group' (needed by $pkg)" >&2
 	if sudo usermod -aG "$group" "$user"; then
