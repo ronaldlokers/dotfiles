@@ -16,5 +16,5 @@
 type = "file"
 executable = true
 url = "https://github.com/jdx/mise/releases/download/{{ $miseVersion }}/mise-{{ $miseVersion }}-linux-x64"
-checksum.sha256 = "c2f7e814cb39f60b7f67a0ff36cb805e94128bf2dff09d175309d0f095b8cc3b"
+checksum.sha256 = "144e9d71401f86e975375a1b466e8ee419f2e0c3f7a5d5d217e436545e1cc624"
 refreshPeriod = "168h"
