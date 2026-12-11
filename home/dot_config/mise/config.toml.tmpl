@@ -12,13 +12,13 @@ basecamp = { version = "latest", lazy = true, lazy_bins = ["basecamp"] }
 muse = { version = "latest", lazy = true, lazy_bins = ["muse"] }
 bat = "0.26.1"
 chezmoi = "2.72.1"
-# The one tool here deliberately not pinned, decided 10 September 2026.
+# The fast-moving agent tools here deliberately use latest, decided 10 September
+# 2026.
 #
 # Everything else in this file is pinned because a version that moves under you
-# is a variable in every later debugging session. Claude Code is the exception
-# for the opposite reason: it ships several times a week, its releases carry the
-# harness the agent sessions actually run in, and a pin means noticing months
-# later that a fixed bug was never picked up.
+# is a variable in every later debugging session. Claude Code, Codex and the
+# Nanobanana MCP server are exceptions for the opposite reason: they ship often,
+# and a pin means noticing months later that a fixed bug was never picked up.
 #
 # It had already lost the argument in practice. The live config on this machine
 # said `latest` and this template said 2.1.261, so every `chezmoi apply` stopped
@@ -28,7 +28,7 @@ chezmoi = "2.72.1"
 # What this costs, stated: two machines can be on different Claude Code versions
 # at the same moment, and a session's behaviour is no longer reproducible from
 # this file alone. `claude --version` is where that question gets answered now.
-claude = "latest"
+claude = { version = "latest", auto_update = true }
 fzf = "0.74.3"
 lsd = "1.2.0"
 fd = "10.5.0"
@@ -151,7 +151,7 @@ uv = "0.12.9"
 # 3.x and is pinned exactly rather than as `<4`, both because this repo pins to
 # immutable versions and because a `<` in an args string is a shell
 # metacharacter waiting to be interpreted by something.
-"pipx:nanobanana-mcp-server" = { version = "0.4.5", uvx_args = "--with fastmcp==3.4.7" }
+"pipx:nanobanana-mcp-server" = { version = "latest", auto_update = true }
 
 # The five below were added on this machine with `mise use`, which writes
 # ~/.config/mise/config.toml directly and so never reached this template. An
@@ -165,7 +165,7 @@ uv = "0.12.9"
 # version to bump. Pinned to what was current when they were adopted.
 #
 # OpenAI's agent CLI, alongside Claude Code above rather than instead of it.
-codex = "0.152.0"
+codex = { version = "latest", auto_update = true }
 # Both are also pinned in this repo's own mise.toml, which is repo tooling and
 # never applied into $HOME. These copies are what put them on a machine's PATH
 # generally -- the versions are allowed to drift apart, since one answers "what
