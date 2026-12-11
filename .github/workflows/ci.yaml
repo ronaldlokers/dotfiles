@@ -321,7 +321,7 @@ jobs:
           # tests/secrets-check.bats. This step is what covers the
           # .chezmoiignore half: the applied copy must never land at all.
           out="$(chezmoi execute-template --source "$PWD" < home/.chezmoiignore)"
-          if ! printf '%s\n' "$out" | grep -qx '.local/bin/dotfiles-secrets-check'; then
+          if ! grep -qx '.local/bin/dotfiles-secrets-check' <<< "$out"; then
             echo "::error::.local/bin/dotfiles-secrets-check missing from rendered .chezmoiignore inside a container:"
             printf '%s\n' "$out"
             exit 1
@@ -356,13 +356,13 @@ jobs:
           # machine's tool list, which is what this container is.
           tools="$(chezmoi execute-template --source "$PWD" \
             < home/dot_config/mise/config.toml.tmpl)"
-          if printf '%s' "$tools" | grep -q 'jira-cli'; then
+          if grep -q 'jira-cli' <<< "$tools"; then
             echo "::error::work-only tool present in a non-work tool list"
             exit 1
           fi
           # ...while an untagged one is still there, so the gate is not just
           # emptying the file.
-          printf '%s' "$tools" | grep -q '^ripgrep' \
+          grep -q '^ripgrep' <<< "$tools" \
             || { echo "::error::untagged tool missing from the container's tool list"; exit 1; }
           echo "profiles correctly resolved to container and gated the tool list"
       - name: host-packages script detects the container and skips
