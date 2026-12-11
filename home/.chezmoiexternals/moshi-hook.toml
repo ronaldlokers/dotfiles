@@ -9,8 +9,9 @@
            curl -fsSL https://getmoshi.app/install.sh | sh
 
        which this repo does not do. The official installer tracks the latest
-       release; this external uses the same CDN's latest artifact so chezmoi
-       refreshes it on its normal weekly cadence.
+       release; this external resolves the current version from the CDN's
+       latest/version.txt endpoint, then fetches that versioned artifact on
+       chezmoi's normal weekly cadence.
 
        This deliberately drops the checksum: the latest URL is mutable, so a
        fixed hash would make the next release fail by design. The tradeoff is
@@ -23,10 +24,11 @@
        and new installers against a scratch HOME — docs/design-notes.md,
        "Bumping moshi-hook means diffing its hook installer". */ -}}
 {{- if and (contains " personal " (includeTemplate "profiles" .)) (eq .chezmoi.os "linux") (eq .chezmoi.arch "amd64") -}}
+{{ $moshiHookVersion := trim (output "curl" "-fsSL" "https://cdn.getmoshi.app/hook/latest/version.txt") }}
 [".local/bin/moshi-hook"]
 type = "archive-file"
 executable = true
 path = "moshi-hook"
-url = "https://cdn.getmoshi.app/hook/latest/moshi-hook_Linux_x86_64.tar.gz"
+url = "https://cdn.getmoshi.app/hook/{{ $moshiHookVersion }}/moshi-hook_Linux_x86_64.tar.gz"
 refreshPeriod = "168h"
 {{- end -}}
