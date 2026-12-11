@@ -139,6 +139,17 @@ setup_file() {
 	[ -s "$HOME/.config/devpod/project-tokens" ]
 }
 
+@test "does not put plaintext inside a directory at the secret target" {
+	mkdir -p "$HOME/.config/gh/hosts.yml"
+
+	run_restore
+	[ "$status" -eq 0 ]
+	[ -d "$HOME/.config/gh/hosts.yml" ]
+	[ -z "$(find "$HOME/.config/gh/hosts.yml" -mindepth 1 -print -quit)" ]
+	[ -s "$HOME/.config/sugarrush/config.toml" ]
+	[[ "$output" == *"exists and is not a regular file"* ]]
+}
+
 @test "leaves no temp file behind after a failed fetch" {
 	run_restore PASS_VIEW_RC=1
 	[ "$status" -eq 0 ]

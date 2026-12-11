@@ -149,6 +149,18 @@ run_sync() {
 	[[ "$output" == *"1 already present"* ]]
 }
 
+@test "does not delete an existing non-checkout directory" {
+	target="$ROOT/github.com/ronaldlokers/lab"
+	mkdir -p "$target"
+	printf 'MINE\n' >"$target/notes"
+
+	run_sync
+	[ "$status" -ne 0 ]
+	[ -f "$target/notes" ]
+	[ "$(cat "$target/notes")" = "MINE" ]
+	[[ "$output" == *"refusing to replace existing non-checkout"* ]]
+}
+
 @test "a second run clones nothing" {
 	run_sync
 	[ "$status" -eq 0 ]

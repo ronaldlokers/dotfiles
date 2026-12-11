@@ -66,6 +66,11 @@ for repo in "${REPOS[@]}"; do
 		skipped=$((skipped + 1))
 		continue
 	fi
+	if [ -e "$target" ] || [ -L "$target" ]; then
+		echo "repos-sync: refusing to replace existing non-checkout $target" >&2
+		failed+=("$repo")
+		continue
+	fi
 
 	mkdir -p "$(dirname "$target")"
 	echo "repos-sync: cloning $repo" >&2
