@@ -5,4 +5,3 @@
 # opencode, pi, ...) this repo neither manages nor created.
 .config/superfile
 .local/share/superfile
-.gemini

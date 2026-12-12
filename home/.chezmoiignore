@@ -1,4 +1,7 @@
 ghostty.terminfo
+# Hyprland owns the stock bindings and this machine keeps its custom bindings
+# locally rather than having chezmoi overwrite them.
+.config/hypr/bindings.lua
 {{ if eq (includeTemplate "is-container" .) "true" -}}
 # Picks which terminal emulator Super+Return opens, which only means something
 # on a machine with a display. The container test lives in
@@ -10,12 +13,11 @@ ghostty.terminfo
 .config/omarchy/branding/screensaver.txt
 # Hyprland's monitor scaling, for the same reason and then some: a container
 # has no compositor to read it, no display to scale, and Hyprland would never
-# load the file anyway. The keybindings and the look-and-feel block are managed
-# for the same reason monitors.lua is -- they are customised, and a migration
-# has replaced a hand-tuned hypr file here before with no backup -- and are
-# equally useless to a container.
+# load the file anyway. The look-and-feel block and monitors.lua are managed
+# for the same reason -- they are customised, and a migration has replaced a
+# hand-tuned hypr file here before with no backup -- and are equally useless to
+# a container.
 .config/hypr/monitors.lua
-.config/hypr/bindings.lua
 .config/hypr/looknfeel.lua
 # The ssh-agent bar widget. A container has no omarchy shell to load it. Its
 # `agent-status` script is not ignored: it costs nothing, and a devcontainer
