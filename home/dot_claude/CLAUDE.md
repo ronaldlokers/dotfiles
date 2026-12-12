@@ -43,78 +43,56 @@ nothing.
 
 ## Mutation proof for delegated tests
 
-Every subagent dispatched to write or change tests must prove each test fails
-against the code it claims to cover, and must report the exact assertion-failure
-output it observed. Carry this requirement in the dispatch prompt itself — it is
-not enough to assume the subagent does TDD.
+Tests that could pass without the behaviour they claim to cover need proof that
+they fail. Every subagent dispatched to write or change tests must mutation-test
+those risky tests and report the exact assertion-failure output it observed.
+Carry this requirement in the dispatch prompt itself.
 
-A compile error does not count as proof. `undefined: Foo` shows the symbol is
-absent, not that the behaviour is pinned. The failure has to be an assertion
-failing in code that compiles and runs, which means the proof for a wiring or
-integration test is reverting the wiring, not deleting the function.
+Risky, needs proof:
+- Wiring and integration: the proof is reverting the wiring, not deleting the function.
+- Absence checks ("X is not shown"), counts and once-only rules (budgets, single requests).
+- Polls or waits on async state, and anything that persists data or emits events.
 
-Why: across three phases of the squirrel project this exact defect recurred at
-least six times — an end-to-end wiring test that passed with the wiring removed,
-a once-a-day budget test that passed with the budget removed, a presence test
-that counted rows before the drain could have written one. Each cost a full
-review round to catch, and the last one only surfaced because a reviewer thought
-to mutate rather than read. Reviewers should mutation-test the highest-risk
-claims for the same reason.
+No proof needed: plain assertions on something directly visible (a text, a
+colour, an element being there). They fail by themselves when it is missing.
 
-Applies to fix rounds as much as first drafts: a fix that no test would notice
-being reverted is an unpinned fix.
+A compile error or a timeout does not count as proof: the failure has to be an
+assertion failing in code that compiles and runs.
+
+Keep it fast: apply several mutations in one run when each targets a different
+test, and run the full suite once at the end (rerun only a failing file).
+
+Why: in the squirrel project an end-to-end wiring test passed with the wiring
+removed, a once-a-day budget test passed with the budget removed, and a presence
+test counted rows before the drain could have written one. Mutating every test,
+though, made each card slow without catching more. Reviewers should still
+mutation-test the highest-risk claims. A fix that no test would notice being
+reverted is an unpinned fix.
+
+## Subagent reports
+
+Put these in every dispatch prompt, and hold the report to them:
+- On any failure, report the test name and the full error output, not the tail
+  of a log. A failure nobody can name cannot be fixed or ruled out.
+- Never wait on a process with a `pgrep -f` loop: the loop's own command line
+  matches the pattern, so it never ends. Wait on the command itself, or run it
+  in the background and let the harness notify.
+- A report is a claim, not proof: the main session reruns lint, typecheck and
+  the affected tests itself before calling the work done.
 
 ## RTK (Rust Token Killer)
 
-Token-optimized CLI proxy (60-90% savings on dev operations). A `PreToolUse`
-hook (`~/.claude/hooks/rtk-rewrite.sh`) transparently rewrites Bash commands to
-route through `rtk` — e.g. `git status` becomes `rtk git status`, zero token
-overhead, no action needed from you. Hook no-ops when `rtk` or `jq` is absent.
-
-Meta commands (run `rtk` directly):
-
-```bash
-rtk gain              # token savings analytics
-rtk gain --history    # command usage history with savings
-rtk discover          # analyze Claude Code history for missed opportunities
-rtk proxy <cmd>       # run raw command, unfiltered (debugging)
-```
-
-Name collision: if `rtk gain` fails, wrong binary installed
-(reachingforthejack/rtk = Rust Type Kit). Correct one is `rtk-ai/rtk`, pinned as
-`rtk` in `dot_config/mise/config.toml`.
+A `PreToolUse` hook rewrites Bash commands to run through `rtk` (token-optimized
+output); nothing to do. `rtk proxy <cmd>` runs a command unfiltered. If `rtk gain`
+fails, the wrong binary is installed: the right one is `rtk-ai/rtk`, pinned as
+`rtk` in mise, not reachingforthejack/rtk.
 
 ## Graphify
 
-Turn a codebase into a queryable knowledge graph. `/graphify .` build it, then
-`graphify query "..."`, `graphify path A B`, `graphify god-nodes`,
-`graphify affected X` against it. `graphify update <path>` re-extract after code
-change, no LLM needed. Everything land in `graphify-out/` — gitignore it.
-
-Set up code-only: local AST parsing, no API key, no token cost. Doc/PDF/image
-extraction exists but need an LLM key, deliberately not configured.
-
-CLI pinned as `pipx:graphifyy` in `dot_config/mise/config.toml`. Skill vendored
-into `dot_claude/skills/graphify/`. Do **not** run `graphify install` — it write
-straight into `$HOME`, over chezmoi. Upgrade = bump the mise pin, rerun install
-into a scratch HOME, `chezmoi add` the result.
-
-**Interpreter:** the skill's own Python detection fail here. It read the shebang
-of `which graphify`, but that is a mise shim — a binary, no shebang. Point it at
-the venv directly:
-`~/.local/share/mise/installs/pipx-graphifyy/<version>/graphifyy/bin/python3`.
-
-**Evaluated on the dotfiles repo, 2026-07-30 — kept installed but not used
-here.** Three reasons, so nobody redo the experiment:
-
-- `.sh.tmpl` is not a detected extension, so every chezmoi script template —
-  where the real logic live — is invisible to it.
-- Shell get no cross-file AST edges (no imports), so each script become its own
-  2-3 node island. 13 of 26 communities were exactly that.
-- All real structure came from an LLM reading the 11 markdown files (110k
-  tokens), and the "surprising connections" it surfaced were pairs of docs
-  saying the same thing.
-
-It earn its keep on a big Python/TypeScript codebase, not on 26 files of shell.
-One true finding worth acting on: secrets are documented in four places (this
-file, root `CLAUDE.md`, `README.md`, `docs/design-notes.md`).
+`/graphify .` builds a code knowledge graph (local AST only, no API key); then
+`graphify query|path|god-nodes|affected`. Output goes to `graphify-out/`
+(gitignore it). Worth it on big Python/TypeScript codebases, not on the dotfiles
+repo (see `docs/design-notes.md`). Never run `graphify install`: it writes over
+chezmoi files in `$HOME`. Skill Python: point it at
+`~/.local/share/mise/installs/pipx-graphifyy/<version>/graphifyy/bin/python3`
+(the mise shim has no shebang).
