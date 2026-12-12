@@ -2,14 +2,13 @@
 # --paging=never because lazygit renders the output itself,
 # --dark because delta can't detect the terminal background in a pipe.
 git:
-  pagers:
+  diffRenderers:
     - colorArg: always
-      pager: delta --dark --paging=never
+      command: delta --dark --paging=never
   # commit.gpgsign makes lazygit drop to a terminal subprocess in case
   # signing needs a pinentry; our ssh key signs without prompting, so
   # stay in the UI
   overrideGpg: true
-
 # Catppuccin Mocha (blue accent), from catppuccin/lazygit
 gui:
   theme:
