@@ -1629,3 +1629,34 @@ reports and exits 0 instead of failing outright: a non-zero exit from a
 Zen profile is not worth taking the rest of the machine's provisioning down
 with it. On such a machine the fresh-install path just costs one extra apply,
 after Zen has been launched by hand once.
+
+## Graphify
+
+Graphify (CLI `pipx:graphifyy`, pinned in `home/dot_config/mise/config.toml.tmpl`)
+turns a codebase into a queryable knowledge graph. It is set up code-only: local
+AST parsing, no API key and no token cost. Doc, PDF and image extraction would
+need an LLM key, which is deliberately not configured.
+
+The skill is vendored into `home/dot_claude/skills/graphify/`. `graphify install`
+writes straight into `$HOME` over chezmoi-managed files, so it is never run.
+Upgrading means bumping the mise pin, running the install into a scratch HOME and
+`chezmoi add`-ing the result.
+
+The skill's own Python detection fails here: it reads the shebang of
+`which graphify`, but that is a mise shim, a binary without a shebang. Point it at
+the venv's `python3` directly.
+
+**Evaluated on the dotfiles repo, 2026-07-30 — kept installed but not used
+here.** Three reasons, so nobody redo the experiment:
+
+- `.sh.tmpl` is not a detected extension, so every chezmoi script template —
+  where the real logic lives — is invisible to it.
+- Shell gets no cross-file AST edges (no imports), so each script becomes its own
+  2-3 node island. 13 of 26 communities were exactly that.
+- All real structure came from an LLM reading the 11 markdown files (110k
+  tokens), and the "surprising connections" it surfaced were pairs of docs
+  saying the same thing.
+
+It earns its keep on a big Python/TypeScript codebase, not on 26 files of shell.
+One true finding worth acting on: secrets are documented in four places (the
+global `home/dot_claude/CLAUDE.md`, root `CLAUDE.md`, `README.md` and this file).
