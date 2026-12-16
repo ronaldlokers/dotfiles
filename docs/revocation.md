@@ -45,6 +45,7 @@ replaced.
 | **`gh` token** | vault item `gh hosts.yml` → `~/.config/gh/hosts.yml` | GitHub as you: `gist, read:org, repo, workflow` | yes |
 | **Devsy container PAT** | vault item `devpod dotfiles-env` | GitHub API rate limit only, no scopes | yes |
 | **Devsy project tokens** | vault item `devpod project-tokens` | one repo each, fine-grained | yes |
+| **Devsy Claude token** | vault item `devpod claude-token` | Claude Code as you, in every devsy workspace (`claude setup-token`, valid a year) | yes — revoke at claude.ai, run `claude setup-token` again, update the item, apply |
 | **sugarrush config** | vault item `sugarrush config` | the sugarrush service | yes |
 | **`RENOVATE_TOKEN`** | GitHub Actions secret | this repo, as the Renovate bot | yes |
 | **Moshi pairing secret** | `moshi-hook` file store on the host | drives Claude Code on this machine from a paired phone | yes |
