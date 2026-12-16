@@ -56,7 +56,7 @@ done
 
 # Containers get nothing from Proton by design, so every *producer* of the two
 # files below is kept out of one by .chezmoiignore. This is the sole consumer
-# and it was the only member of the family with no gate — inside a devpod it
+# and it was the only member of the family with no gate — inside a devsy it
 # printed two faults and told you to run `systemctl --user status` (no manager)
 # and `dotfiles-secrets-export` (not installed). Same two markers as
 # .chezmoitemplates/is-container; `mise run lint` asserts the lists stay in step.

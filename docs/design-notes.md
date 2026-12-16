@@ -66,7 +66,7 @@ Four were refused, each because something else writes into the target:
   Omarchy's nvim theming with them.
 - `dot_config/television/cable/` — the tv-channels external unpacks into the
   same target.
-- `dot_local/bin/` — holds the chezmoi, mise and devpod binaries, none of them
+- `dot_local/bin/` — holds the chezmoi, mise and devsy binaries, none of them
   managed as files.
 - `dot_claude/skills/` — holds `omarchy`, installed from outside this repo.
 
@@ -77,7 +77,7 @@ The test before adding `exact_` anywhere is `chezmoi apply --dry-run --verbose
 
 The `run_after_*` and `run_onchange_*` scripts look like two sequences and are
 one. chezmoi treats `run_`, `onchange_` and `after_` as attributes, strips them,
-and orders what is left — so `run_onchange_after_30-configure-devpod` and
+and orders what is left — so `run_onchange_after_30-configure-devsy` and
 `run_after_14-restore-secrets` sort against each other as `30-…` and `14-…`,
 and every `run_after_1x` runs *before* `run_onchange_after_30`. Confirmed by
 running four scripts with deliberately crossed prefixes and numbers against a
@@ -146,7 +146,7 @@ Three sources, and which is which is the design:
 Nothing a machine can work out about itself is ever asked. The one thing no
 probe can answer — whether this is a personal or a work machine — is asked once
 on an interactive init and remembered, and defaults to `personal`, so every
-non-TTY apply (CI, `mise run verify`, `devpod up`) lands somewhere sensible
+non-TTY apply (CI, `mise run verify`, `devsy workspace up`) lands somewhere sensible
 rather than on an empty role. A work machine is a deliberate answer.
 
 The set is assembled on every apply and never stored. That is what keeps the
@@ -161,7 +161,7 @@ matches, and `tests/profiles.bats` pins that case specifically.
 ### What a work machine's vault holds
 
 `gh hosts.yml` and `sugarrush config`, and nothing else. The `Work` vault has no
-`sops age keys` and neither DevPod token, and four things had to agree about
+`sops age keys` and neither Devsy token, and four things had to agree about
 that or the weekly report fills with faults nobody can act on:
 
 1. the restore list restores two items there, five here;
@@ -294,7 +294,7 @@ Two lists, split by *where* a tool is wanted rather than by what installs it:
 
 | | Where | Goes in |
 | --- | --- | --- |
-| CLI / TUI tools | host **and** devpod containers, unless gated by a profile | `dot_config/mise/config.toml.tmpl` |
+| CLI / TUI tools | host **and** devsy containers, unless gated by a profile | `dot_config/mise/config.toml.tmpl` |
 | Desktop apps | host only | `run_after_20-install-host-packages.sh.tmpl` |
 
 Most of the mise list is untagged, and that is the default to reach for: a TUI
@@ -352,7 +352,7 @@ interactive apply finish the job.
 It installs nothing when `/.dockerenv` or `/run/.containerenv` exists, when
 there's no `pacman` on `PATH`, or when sudo needs a password with no TTY to ask
 on. The container test lives in `.chezmoitemplates/is-container`, shared with the
-devpod external and `.chezmoiignore`, so the gates can't drift apart.
+devsy external and `.chezmoiignore`, so the gates can't drift apart.
 
 AUR entries need `yay` or `paru`; without either they're skipped and the repo
 packages still install. Failures are reported and the apply continues — one
@@ -578,7 +578,7 @@ grant is invisible until the day a machine is rebuilt — and it reports byte
 counts rather than contents.
 
 Containers are outside all of this. They have no `pass-cli` and no session by
-design: git uses the forwarded ssh-agent, and the DevPod token arrives as an env
+design: git uses the forwarded ssh-agent, and the Devsy token arrives as an env
 file passed by the wrapper on the host.
 
 ### Why the check keeps growing sections
@@ -588,7 +588,7 @@ separately because they are different code paths, and only checking one has
 already hidden a real fault. Every section added since is another instance of
 the same shape — some claim that looks implied by an earlier one and is not:
 the ssh keys load, an offline copy exists and is current, the bootstrap PAT has
-not expired, the devpod token is still accepted by GitHub. Reading a secret out
+not expired, the devsy token is still accepted by GitHub. Reading a secret out
 of the vault proves none of those. The first instance: `secrets-check` reported all
 eight vault items readable at the same moment `chezmoi apply` was failing on a
 stale `pass://` share id — the item existed and could be fetched by title, but
@@ -759,7 +759,7 @@ The only template-side use is `.chezmoitemplates/signing-pubkey`, which yields a
 commit fail rather than go unsigned.
 
 Containers and CI never have a session, which is why nothing they need comes
-from Proton: git there uses the forwarded ssh-agent, and the DevPod token
+from Proton: git there uses the forwarded ssh-agent, and the Devsy token
 arrives as an env file from the host.
 
 ## Dev containers
@@ -780,7 +780,7 @@ client, and a `~/.local/bin` PATH entry. The rest of what `common-utils` bundled
 (`bash-completion`, `wget`, `rsync`, an editor, `man-db`, `tree`) is not
 reproduced; the mise tool list covers what this setup actually uses.
 
-`openssh` is required, not optional: Arch's git only optdepends on it, DevPod
+`openssh` is required, not optional: Arch's git only optdepends on it, Devsy
 clones over SSH inside the container, git commit signing shells out to
 `ssh-keygen`, and the ssh-agent liveness check needs `ssh` to exist to tell a dead
 agent from a missing binary. Without it the dotfiles clone fails with exit 128.
@@ -793,7 +793,7 @@ thing on the list that builds from source. Add `base-devel` back in a project's
 own copy if it needs to build.
 
 mise is installed from Arch's repos rather than as a feature because
-`postCreateCommand` runs before DevPod clones the dotfiles — as do
+`postCreateCommand` runs before Devsy clones the dotfiles — as do
 `postStartCommand` and `postAttachCommand` — so the pinned `~/.local/bin/mise`
 this repo installs does not exist yet when `post-create.sh` runs `mise install`.
 Interactive shells still use the pinned one, because `dot_zshrc` prefers it
@@ -801,13 +801,13 @@ explicitly.
 
 ### Host-side configuration
 
-`run_onchange_after_30-configure-devpod.sh.tmpl` drives the `devpod` CLI rather
-than managing `~/.devpod/config.yaml` directly, because DevPod writes that file
+`run_onchange_after_30-configure-devsy.sh.tmpl` drives the `devsy` CLI rather
+than managing Devsy's `config.yaml` in its home directly, because Devsy writes that file
 itself — the provider's `initialized` flag and creation timestamp are its own
 bookkeeping. A managed copy would be reverted on every apply and show as
 permanent drift.
 
-It sets `DOTFILES_SCRIPT=setup` explicitly. Left empty, DevPod guesses — probing
+It sets `DOTFILES_SCRIPT=setup` explicitly. Left empty, Devsy guesses — probing
 `install.sh`, `install`, `bootstrap.sh`, `bootstrap`, `script/bootstrap` and
 `setup.sh` before it reaches `setup`, logging a `Failed to make install script …
 not found` line for each miss. Those are all scripts this repo has deliberately
@@ -825,8 +825,8 @@ no `gh` session, because `hosts.yml` comes from the vault and containers get
 nothing from Proton by design.
 
 So `~/.config/devpod/dotfiles-env` holds a **fine-grained** PAT as
-`MISE_GITHUB_TOKEN`, and `~/.local/bin/devpod` — a managed wrapper script — hands
-that file to `devpod up --dotfiles-script-env-file`. The token carries no
+`MISE_GITHUB_TOKEN`, and `~/.local/bin/devsy` — a managed wrapper script — hands
+that file to `devsy workspace up --dotfiles-script-env-file`. The token carries no
 permissions beyond public-repository read, because mise needs it only for the
 rate limit — a container that leaks it leaks public-read quota and nothing else.
 
@@ -834,12 +834,12 @@ rate limit — a container that leaks it leaks public-read quota and nothing els
 
 The PAT above is scoped to nothing on purpose, which also means it cannot push.
 The obvious next step — hand the container the real `gh` token — was built and
-then thrown away, because DevPod materialises workspace env as
+then thrown away, because Devsy materialises workspace env as
 `/etc/envfile.json` **mode 0644 inside the container**: every process and every
 user there could read a token that can push to every repo the account can. A
 dependency's postinstall script is enough.
 
-Forwarded SSH avoids the exchange entirely. DevPod turns on
+Forwarded SSH avoids the exchange entirely. Devsy turns on
 `SSH_AGENT_FORWARDING` by default, and a spike confirmed that a container with
 **no token at all** can clone private repos, push (verified with
 `git push --dry-run`, which GitHub accepts or rejects on real authorisation),
@@ -877,7 +877,7 @@ working with no token at all.
 The lookup tolerates surrounding whitespace, which strictness would not have
 bought anything. Once the file comes from a vault note it is authored in a web
 textarea, where a leading space is invisible — and the resulting failure is
-silent, because `devpod up` succeeds, the container comes up, and only `gh`
+silent, because `devsy workspace up` succeeds, the container comes up, and only `gh`
 fails inside it with a credentials error pointing at GitHub rather than at a
 space in a note. The parse splits on the first `=` so a value containing one
 survives, and skips lines without an `=`, which drops blank lines.
@@ -885,39 +885,41 @@ survives, and skips lines without an `=`, which drops blank lines.
 Two things the forwarding does cost. Every key in the agent is usable from
 inside the container while it is connected — the GitHub key, the AUR key and the
 signing key — so a container can sign commits as you, though it cannot steal the
-keys. And `devpod ssh --command` runs a non-login shell without mise activated,
+keys. And `devsy workspace ssh --command` runs a non-login shell without mise activated,
 so `gh` is not on `PATH` there; that is a PATH artefact, not an auth failure.
 
 ### Why the wrapper is an executable and not a shell function
 
-It was a `devpod` function in both rc files first, and that version only ever
+It was a `devsy` function in both rc files first, and that version only ever
 worked from an interactive shell. `bash -c`, `zsh -c`, scripts, timers and agent
 tool calls do not source rc files, so none of them got the token: they fell back
 to the anonymous 60/hour quota and failed only on the days it was already spent —
-with a `403` from mise that points at GitHub, not at the missing flag. DevPod has
+with a `403` from mise that points at GitHub, not at the missing flag. Devsy has
 no context option to persist the flag either (v0.6.15 exposes `DOTFILES_URL` and
 `DOTFILES_SCRIPT` and nothing else), so the flag has to be added per invocation
 by something every caller goes through. That is a file on `PATH`.
 
-The binary therefore moved to `~/.local/libexec/devpod`, off `PATH`, and the
-external writes it there; `~/.local/bin/devpod` is the wrapper and `exec`s it.
+The binary therefore moved to `~/.local/libexec/devsy`, off `PATH`, and the
+external writes it there; `~/.local/bin/devsy` is the wrapper and `exec`s it.
 `~/.local/libexec/dot_keep` exists solely so chezmoi creates that directory — an
 external cannot create its own parent, and without it the apply fails with
 `stat …/.local/libexec: no such file or directory`. The wrapper is ignored inside
 containers and on non-linux-amd64 platforms via the same two templates that gate
 the external, so the two cannot drift apart.
 
-The wrapper walks the arguments rather than just checking `$1`, since devpod is a
-cobra CLI and global flags are legal before the subcommand (`devpod --debug up .`
-is valid). It skips option tokens — including the four value-taking globals
-`--context`, `--devpod-home`, `--log-output`, `--provider` — and treats the first
-non-option token as the subcommand. A future global flag that takes a separate
-value but isn't in that list would be misread as the subcommand and silently skip
-the token file. `~/.local/libexec/devpod` runs the binary unwrapped, and a
+The wrapper walks the arguments rather than just checking `$1`, since devsy is a
+cobra CLI and flags are legal anywhere (`devsy --debug workspace --ide vscode up .`
+is valid). It skips every value-taking flag — the six globals and the value-taking
+flags of `workspace up`, taken from its `--help` — and treats the first two
+non-option tokens as the command path (`workspace up` or `ws up`) and the third as
+the source. Only that path gets the env flags; `workspace list` and the rest pass
+through untouched. A future flag that takes a separate value but isn't in the list
+would be misread as the source, which the token lookup refuses rather than guess.
+`~/.local/libexec/devsy` runs the binary unwrapped, and a
 machine with no token file yet passes straight through.
 
 The token's liveness *is* checked now, and it was worth closing: a lapsed PAT
-used to look exactly like the original bug — `devpod up` dying partway through a
+used to look exactly like the original bug — `devsy workspace up` dying partway through a
 build with `rate limit exceeded` — while every local check stayed green, because
 "the vault still hands the token over" is not the same claim as "GitHub still
 accepts it". `dotfiles-secrets-check` asks GitHub directly.
@@ -938,14 +940,14 @@ GitHub was down would be a lie of the kind that teaches you to ignore the line.
 One limit remains, and it is not fixable here: this covers the dotfiles
 bootstrap only — a project whose own `mise.toml` pulls `github:`/`vfox:`/`pipx:`
 tools can still exhaust the anonymous quota in its `postCreateCommand`, which
-runs before DevPod clones the dotfiles and before this token is in scope.
+runs before Devsy clones the dotfiles and before this token is in scope.
 
 ### Quiet bootstraps
 
 The same `up` gets `MISE_QUIET=1`, secret or not. A cold bootstrap otherwise
-prints well over a hundred lines of mise install progress through DevPod's
+prints well over a hundred lines of mise install progress through Devsy's
 logger; `MISE_QUIET` drops that and keeps the errors — a failing install still
-prints `mise ERROR …` and exits non-zero. Deliberately not devpod's own
+prints `mise ERROR …` and exits non-zero. Deliberately not devsy's own
 `--silent`, which suppresses everything short of a panic, including the
 `Execution of ./setup was unsuccessful` line that is how a broken bootstrap
 announces itself.
@@ -959,7 +961,7 @@ build.
 ## Co-owned configuration files
 
 Some files under `$HOME` are written by both this repo and by the program that
-reads them: DevPod appends a `# DevPod Start <workspace>` … `# DevPod End` block
+reads them: Devsy appends a `# Devsy Start <workspace>` … `# Devsy End` block
 to `~/.ssh/config` per workspace, and Claude Code writes runtime keys like
 `agentPushNotifEnabled` into `~/.claude/settings.json` that this repo has never
 heard of. Managing either file the ordinary way — as a static, fully
@@ -973,7 +975,7 @@ what the other writer's file supports.
 asserts that the real config has an `Include config.d/*.conf` line pointing at it
 — prepending one if it's missing or placed below a `Host`/`Match` block — and,
 the first time it has to rewrite the file, also migrates away the old three-line
-`AddKeysToAgent` block the fragment supersedes. DevPod's blocks live below,
+`AddKeysToAgent` block the fragment supersedes. Devsy's blocks live below,
 untouched. That script runs on every apply rather than only on `run_onchange`,
 because it's re-asserting an invariant about a file chezmoi can't diff: if
 something later removed the Include line, a `run_onchange` script would only ever
@@ -997,8 +999,8 @@ instead of prompting. That one has to be user-scope — an `auto` default mode i
 project's own settings is ignored as repo-controllable — and it can't lock anyone
 out, since an unavailable auto mode falls back to prompting.
 
-**Don't manage it at all** is the third answer. `~/.devpod/config.yaml` is
-entirely DevPod's own bookkeeping, so chezmoi doesn't touch it; the
+**Don't manage it at all** is the third answer. Devsy's `config.yaml` in its home is
+entirely Devsy's own bookkeeping, so chezmoi doesn't touch it; the
 `run_onchange` script drives the CLI instead, and whatever the CLI then writes is
 none of chezmoi's business.
 
@@ -1162,7 +1164,7 @@ what stops a third-party clone of the same name — or a second forge — from
 colliding later. Depth costs nothing to navigate with zoxide.
 
 `repos-sync` is deliberately **not** part of `chezmoi apply`: a fresh machine
-shouldn't be made to pull every repo before it's usable, and a devpod container
+shouldn't be made to pull every repo before it's usable, and a devsy container
 has no business holding them.
 
 Clones use **HTTPS**, authenticated by the `gh` credential helper already in
@@ -1434,7 +1436,7 @@ show as drift on every apply. It also sits beside `auth.json`, and nothing here
 goes near that directory's credentials.
 `run_after_25-install-codex-plugins.sh.tmpl` therefore asks the CLI what is
 installed and adds what is missing, which is the arrangement
-`run_onchange_after_30-configure-devpod` already has with DevPod for the same
+`run_onchange_after_30-configure-devsy` already has with Devsy for the same
 reason.
 
 **Only the Codex half is pinned, and that asymmetry is deliberate.** Codex's

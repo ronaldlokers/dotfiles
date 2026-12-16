@@ -8,12 +8,12 @@ FROM archlinux:base
 # mise is here rather than as a devcontainer feature for two reasons. The
 # feature (devcontainers-extra) resolves jdx/mise's latest release and
 # currently 404s on a non-release tag upstream. And postCreateCommand runs
-# before DevPod clones the dotfiles, so the pinned ~/.local/bin/mise this
+# before Devsy clones the dotfiles, so the pinned ~/.local/bin/mise this
 # repo installs does not exist yet when post-create.sh needs it. Interactive
 # shells still get the pinned one: dot_zshrc prefers it explicitly.
 #
 # openssh is required, not optional: Arch's git only optdepends on it, but
-# DevPod clones this repo over SSH inside the container, git commit signing
+# Devsy clones this repo over SSH inside the container, git commit signing
 # (dot_config/git/config.tmpl) shells out to ssh-keygen, and the ssh-agent
 # liveness check in dot_config/shell/ssh-agent.sh needs `ssh` to exist to
 # tell a dead agent from a missing binary.

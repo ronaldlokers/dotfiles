@@ -65,7 +65,7 @@ jobs:
           export PATH="$RUNNER_TEMP/bin:$PATH"
           TESTHOME="$(mktemp -d)"
           echo "TESTHOME=$TESTHOME" >> "$GITHUB_ENV"
-          # CI has no Proton Pass session and no tty, same as `devpod up` on
+          # CI has no Proton Pass session and no tty, same as `devsy workspace up` on
           # a fresh machine: run_after_14-restore-secrets detects that and
           # skips the file secrets rather than prompting or failing.
           # Everything else runs for real: externals, run scripts, full
@@ -109,7 +109,7 @@ jobs:
 
           # Derived from .chezmoiexternals, not restated here. The list this
           # step used to carry by hand had drifted to 7 of 12 targets, and the
-          # five it had stopped covering included pass-cli and devpod — the
+          # five it had stopped covering included pass-cli and devsy — the
           # two fetched executables, the ones most worth asserting. Rendering
           # the templates under $TESTHOME resolves the same host/container and
           # platform gates the apply just resolved, so the set matches what
@@ -279,7 +279,7 @@ jobs:
 
   container-gates:
     # The bootstrap job runs on a bare runner, so the container branch of the
-    # devpod external, the host-packages script, and the .chezmoiignore block
+    # devsy external, the host-packages script, and the .chezmoiignore block
     # that keeps dotfiles-secrets-check out of a container is never exercised —
     # a broken gate would ship green. Run those for real inside a container.
     #
@@ -304,15 +304,15 @@ jobs:
           command -v pacman >/dev/null || { echo "::error::pacman missing; skip could be for the wrong reason"; exit 1; }
       - name: install chezmoi
         run: sh -c "$(curl -fsLS get.chezmoi.io)" -- -b /usr/local/bin
-      - name: devpod external renders to nothing
+      - name: devsy external renders to nothing
         run: |
-          out="$(chezmoi execute-template --source "$PWD" < home/.chezmoiexternals/devpod.toml)"
+          out="$(chezmoi execute-template --source "$PWD" < home/.chezmoiexternals/devsy.toml)"
           if [ -n "$(printf '%s' "$out" | tr -d '[:space:]')" ]; then
-            echo "::error::devpod external is non-empty inside a container:"
+            echo "::error::devsy external is non-empty inside a container:"
             printf '%s\n' "$out"
             exit 1
           fi
-          echo "devpod external correctly empty"
+          echo "devsy external correctly empty"
       - name: .chezmoiignore excludes dotfiles-secrets-check inside a container
         run: |
           # The script also probes /.dockerenv itself at runtime (belt and
@@ -386,28 +386,28 @@ jobs:
             exit 1
           fi
           echo "host-packages script correctly skipped, silently"
-      - name: configure-devpod script detects the container and skips
+      - name: configure-devsy script detects the container and skips
         run: |
           chezmoi execute-template --source "$PWD" \
-            < home/.chezmoiscripts/run_onchange_after_30-configure-devpod.sh.tmpl > /tmp/devpod-configure.sh
+            < home/.chezmoiscripts/run_onchange_after_30-configure-devsy.sh.tmpl > /tmp/devsy-configure.sh
           # The shared .chezmoitemplates/is-container must have resolved true.
-          grep -qx 'is_container=true' /tmp/devpod-configure.sh \
+          grep -qx 'is_container=true' /tmp/devsy-configure.sh \
             || { echo "::error::is-container template did not detect the container"; exit 1; }
           # Unlike the host-packages skip, this script's container branch
           # writes a message to stderr before exiting 0 — assert that message,
           # not silence.
-          out="$(bash /tmp/devpod-configure.sh </dev/null 2>&1)"; rc=$?
+          out="$(bash /tmp/devsy-configure.sh </dev/null 2>&1)"; rc=$?
           if [ "$rc" -ne 0 ]; then
             echo "::error::script exited $rc inside a container, expected 0"
             printf '%s\n' "$out"
             exit 1
           fi
           case "$out" in
-          *"skipping DevPod configuration"*) ;;
+          *"skipping devsy configuration"*) ;;
           *)
             echo "::error::script did not print the expected container-skip message:"
             printf '%s\n' "$out"
             exit 1
             ;;
           esac
-          echo "configure-devpod script correctly skipped, with a message"
+          echo "configure-devsy script correctly skipped, with a message"

@@ -13,7 +13,7 @@
          asked once   personal or work. Nothing can detect this, so
                       .chezmoi.toml.tmpl prompts on the first interactive init
                       and remembers the answer. Unasked means personal, which
-                      is what CI, `mise run verify` and `devpod up` get.
+                      is what CI, `mise run verify` and `devsy workspace up` get.
          environment  the project's own profiles, from DOTFILES_PROFILES, set
                       by a devcontainer.json. They belong to the checkout
                       rather than to the machine.

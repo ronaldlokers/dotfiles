@@ -21,7 +21,7 @@ export PATH="$HOME/.local/bin:$PATH"
 # from anywhere inside a real user's home silently merges *that* user's live
 # tool list on top of this one. Harmless when the two agree, fatal when they
 # don't: the merged file's trust record lives in the real user's state dir, so a
-# HOME-redirected apply (`mise run verify`, CI, `devpod up`) dies with "Config
+# HOME-redirected apply (`mise run verify`, CI, `devsy workspace up`) dies with "Config
 # files in /home/<user>/.config/mise/config.toml are not trusted". From / the
 # only config left is $HOME's own, which is the one this script means to install.
 config="$HOME/.config/mise/config.toml"

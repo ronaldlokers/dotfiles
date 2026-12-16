@@ -4,7 +4,7 @@
 # interactive shell — mise, atuin, tv, zoxide, plugins, and bash's omarchy
 # handoff exec'ing zsh — every time the channel opens. The definitions are in
 # the rc files already, so read those. The 2>/dev/null matters: omarchy's
-# shared aliases file does not exist inside a devpod container, and the
+# shared aliases file does not exist inside a devsy container, and the
 # channel must still list the other two there.
 [metadata]
 name = "alias"

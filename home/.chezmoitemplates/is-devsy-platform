@@ -1,4 +1,4 @@
-{{- /* "true" or "false": does the devpod external ship a binary for this
+{{- /* "true" or "false": does the devsy external ship a binary for this
        platform? linux-amd64 only. Shared by the external and the configure
        script so an unsupported platform is distinguishable from a missing
        binary. */ -}}

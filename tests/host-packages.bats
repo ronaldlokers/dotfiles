@@ -268,7 +268,7 @@ got_past_the_gates() {
 
 # The no-TTY probe. A password prompt in a non-interactive apply hangs forever,
 # so the script has to bail before pacman is ever called — and this is the exact
-# condition `devpod up` and CI apply under.
+# condition `devsy workspace up` and CI apply under.
 @test "skips when sudo needs a password and there is no TTY" {
 	run_packages SUDO_N_RC=1
 	[ "$status" -eq 0 ]

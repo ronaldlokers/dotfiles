@@ -63,7 +63,7 @@ tmux = "3.7c"
 # keystroke away. fzf stays pinned regardless: fzf-tab, the zsh completion
 # menu loaded from dot_zshrc, is built on it.
 television = "0.15.9"
-# in Arch's extra repo too, but it's a TUI — wanted inside devpod containers as
+# in Arch's extra repo too, but it's a TUI — wanted inside devsy containers as
 # much as on the host, so mise pins it instead of pacman. superfile sat here as
 # a second file manager until an atuin-history audit showed the pair splitting
 # eight invocations between them across ~1200 commands; one is enough.
@@ -71,7 +71,7 @@ yazi = "26.9.1"
 # Coreutils replacements — du (dust), df (duf), top (btop), sed (sd) and a
 # JSON pager (jless), plus hyperfine for benchmarking and gping for a plotted
 # ping. In mise rather than the host package list for the same reason as yazi:
-# a devpod container has no pacman, so anything not pinned here simply isn't
+# a devsy container has no pacman, so anything not pinned here simply isn't
 # there.
 dust = "1.2.7"
 duf = "0.9.1"
@@ -88,7 +88,7 @@ gping = "1.21.0"
 # rtk-ai/rtk, the CLI proxy the Claude Code PreToolUse hook routes commands
 # through (dot_claude/hooks/rtk-rewrite.sh). Previously built from source by a
 # run_onchange script pinned to a commit SHA, which meant no Rust toolchain, no
-# rtk — so every devpod container skipped it and said so on each bootstrap.
+# rtk — so every devsy container skipped it and said so on each bootstrap.
 # Upstream publishes prebuilt binaries and the registry entry resolves to
 # rtk-ai/rtk, so a plain pin works everywhere and Renovate bumps it. Watch the
 # name collision noted in dot_claude/CLAUDE.md: reachingforthejack/rtk is a

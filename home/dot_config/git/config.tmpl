@@ -1,7 +1,7 @@
 # Managed by chezmoi. Machine-local settings belong in ~/.gitconfig, which git
 # reads after this file.
 {{ if eq (includeTemplate "is-container" .) "true" -}}
-# Containers only: DevPod forwards the ssh-agent, but forwarding helps SSH
+# Containers only: Devsy forwards the ssh-agent, but forwarding helps SSH
 # remotes only, and project remotes are HTTPS. Without this a push inside a
 # container fails with "could not read Username". On the host the gh credential
 # helper already covers HTTPS.

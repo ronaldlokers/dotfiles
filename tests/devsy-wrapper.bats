@@ -1,19 +1,19 @@
 #!/usr/bin/env bats
 #
-# executable_devpod wraps the pinned DevPod binary and, for `up`, looks up an
+# executable_devsy wraps the pinned Devsy binary and, for `workspace up`, looks up an
 # optional per-project GitHub token in ~/.config/devpod/project-tokens. That
 # file is authored in the Proton Pass web UI now, where a stray leading space
 # is invisible — and a missed match is silent, because the container comes up
 # fine and only `gh` fails inside it. These pin the parse.
 #
-# The seam is the wrapper's exec of ~/.local/libexec/devpod: a stub there
+# The seam is the wrapper's exec of ~/.local/libexec/devsy: a stub there
 # records argv and the contents of any --workspace-env-file before the wrapper
 # deletes it.
 
 bats_require_minimum_version 1.5.0
 
 setup() {
-	WRAPPER="$BATS_TEST_DIRNAME/../home/dot_local/bin/executable_devpod"
+	WRAPPER="$BATS_TEST_DIRNAME/../home/dot_local/bin/executable_devsy"
 
 	HOME="$BATS_TEST_TMPDIR/home"
 	mkdir -p "$HOME/.local/libexec" "$HOME/.config/devpod"
@@ -33,7 +33,7 @@ setup() {
 	STUB_LOG="$BATS_TEST_TMPDIR/calls.log"
 	: >"$STUB_LOG"
 
-	cat >"$HOME/.local/libexec/devpod" <<'STUB'
+	cat >"$HOME/.local/libexec/devsy" <<'STUB'
 #!/bin/sh
 printf 'ARGV: %s\n' "$*" >>"$STUB_LOG"
 # Copy out the workspace env file, and record its mode, while it still
@@ -48,7 +48,7 @@ for a in "$@"; do
 done
 exit 0
 STUB
-	chmod 755 "$HOME/.local/libexec/devpod"
+	chmod 755 "$HOME/.local/libexec/devsy"
 
 	# project_token() keys on the push remote, not the directory name.
 	PROJ="$BATS_TEST_TMPDIR/proj"
@@ -74,10 +74,10 @@ run_up() {
 	run env HOME="$HOME" STUB_LOG="$STUB_LOG" \
 		XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
 		GIT_CONFIG_GLOBAL="$GIT_CONFIG_GLOBAL" GIT_CONFIG_SYSTEM="$GIT_CONFIG_SYSTEM" \
-		sh "$WRAPPER" up "$PROJ"
+		sh "$WRAPPER" workspace up "$PROJ"
 }
 
-# Asserts the wrapper handed DevPod a workspace env file carrying exactly $1.
+# Asserts the wrapper handed Devsy a workspace env file carrying exactly $1.
 assert_token() {
 	[ "$status" -eq 0 ]
 	grep -qx -- "ENVFILE: GH_TOKEN=$1" "$STUB_LOG"
@@ -164,12 +164,12 @@ assert_no_token() {
 	write_tokens 'ronaldlokers/homelab=tok-clean\n'
 	run_up
 	assert_token tok-clean
-	[ -z "$(find "$XDG_RUNTIME_DIR" -name 'devpod-workspace-env.*' -print -quit)" ]
+	[ -z "$(find "$XDG_RUNTIME_DIR" -name 'devsy-workspace-env.*' -print -quit)" ]
 }
 
 # --- which project the token is chosen for (N2) ------------------------------
 #
-# Every test above uses the bare `devpod up <dir>` form, which meant the
+# Every test above uses the bare `devsy workspace up <dir>` form, which meant the
 # argument walk — the code that decides *which* project's token to inject — had
 # no coverage at all. It knew four global flags and nothing else, so any of the
 # twenty-odd flags that take a value shifted the walk by one and it read the
@@ -178,7 +178,7 @@ assert_no_token() {
 # different repo's fine-grained PAT.
 
 # Same isolation as run_up, with the arguments under test instead of a fixed
-# `up <proj>`. cwd is the fixture project, so a $PWD fallback would succeed —
+# `workspace up <proj>`. cwd is the fixture project, so a $PWD fallback would succeed —
 # which is precisely what several of these have to prove does not happen.
 run_args() {
 	run env HOME="$HOME" STUB_LOG="$STUB_LOG" \
@@ -199,19 +199,19 @@ run_args() {
 		XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
 		GIT_CONFIG_GLOBAL="$GIT_CONFIG_GLOBAL" GIT_CONFIG_SYSTEM="$GIT_CONFIG_SYSTEM" \
 		sh -c 'cd "$1" && shift && sh "$@"' _ "$elsewhere" \
-		"$WRAPPER" up --ide vscode "$PROJ"
+		"$WRAPPER" workspace up --ide vscode "$PROJ"
 	assert_token tok-clean
 }
 
 @test "the attached --flag=value form still finds the source" {
 	write_tokens 'ronaldlokers/homelab=tok-clean\n'
-	run_args up --ide=vscode "$PROJ"
+	run_args workspace up --ide=vscode "$PROJ"
 	assert_token tok-clean
 }
 
 @test "no source argument at all still resolves through the working directory" {
 	write_tokens 'ronaldlokers/homelab=tok-clean\n'
-	run_args up
+	run_args workspace up
 	assert_token tok-clean
 }
 
@@ -224,7 +224,7 @@ run_args() {
 	git -C "$other" init -q
 	git -C "$other" remote add origin git@github.com:ronaldlokers/somethingelse.git
 	write_tokens 'ronaldlokers/homelab=tok-clean\n'
-	run_args up --ide vscode "$other"
+	run_args workspace up --ide vscode "$other"
 	assert_no_token
 }
 
@@ -234,16 +234,67 @@ run_args() {
 # whenever the walk has gone wrong.
 @test "an unrecognised value-taking flag refuses rather than falling back to PWD" {
 	write_tokens 'ronaldlokers/homelab=tok-clean\n'
-	run_args up --some-future-flag its-value "$PROJ"
+	run_args workspace up --some-future-flag its-value "$PROJ"
 	assert_no_token
 	[[ "$output" == *"not injecting a project token"* ]]
 }
 
-# A workspace addressed by the name DevPod gave it, rather than by path. Not an
+# A workspace addressed by the name Devsy gave it, rather than by path. Not an
 # error and not this wrapper's business — but $PWD is not that workspace's
 # project either, so it declines the same way.
 @test "an existing workspace addressed by name gets no token" {
 	write_tokens 'ronaldlokers/homelab=tok-clean\n'
-	run_args up my-existing-workspace
+	run_args workspace up my-existing-workspace
 	assert_no_token
+}
+
+# --- the command path: `ws` alias, flags between words, no stray injection ---
+
+@test "the ws alias is recognised as an up" {
+	write_tokens 'ronaldlokers/homelab=tok-clean\n'
+	run_args ws up "$PROJ"
+	assert_token tok-clean
+	grep -q -- '--dotfiles-script-env MISE_QUIET=1' "$STUB_LOG"
+}
+
+# Flags may sit anywhere, so `workspace --ide vscode up <dir>` is still an up,
+# and the value of --ide must not be read as the `up` or as the source.
+@test "a value-taking flag between workspace and up still finds up and the source" {
+	elsewhere="$BATS_TEST_TMPDIR/elsewhere"
+	mkdir -p "$elsewhere"
+	write_tokens 'ronaldlokers/homelab=tok-clean\n'
+	run env HOME="$HOME" STUB_LOG="$STUB_LOG" \
+		XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
+		GIT_CONFIG_GLOBAL="$GIT_CONFIG_GLOBAL" GIT_CONFIG_SYSTEM="$GIT_CONFIG_SYSTEM" \
+		sh -c 'cd "$1" && shift && sh "$@"' _ "$elsewhere" \
+		"$WRAPPER" workspace --ide vscode up "$PROJ"
+	assert_token tok-clean
+}
+
+@test "a global flag before the command path does not shift the walk" {
+	elsewhere="$BATS_TEST_TMPDIR/elsewhere"
+	mkdir -p "$elsewhere"
+	write_tokens 'ronaldlokers/homelab=tok-clean\n'
+	run env HOME="$HOME" STUB_LOG="$STUB_LOG" \
+		XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
+		GIT_CONFIG_GLOBAL="$GIT_CONFIG_GLOBAL" GIT_CONFIG_SYSTEM="$GIT_CONFIG_SYSTEM" \
+		sh -c 'cd "$1" && shift && sh "$@"' _ "$elsewhere" \
+		"$WRAPPER" --log-level debug ws up "$PROJ"
+	assert_token tok-clean
+}
+
+# The absence check: only `workspace up` / `ws up` gets the env flags. Anything
+# else — list, ssh, delete — passes through byte for byte.
+@test "a non-up command gets no injected flags" {
+	write_tokens 'ronaldlokers/homelab=tok-clean\n'
+	run_args workspace list
+	[ "$status" -eq 0 ]
+	grep -qx -- 'ARGV: workspace list' "$STUB_LOG"
+}
+
+@test "a bare up outside the workspace command gets no injected flags" {
+	write_tokens 'ronaldlokers/homelab=tok-clean\n'
+	run_args up "$PROJ"
+	[ "$status" -eq 0 ]
+	! grep -q -- '--dotfiles-script-env' "$STUB_LOG"
 }

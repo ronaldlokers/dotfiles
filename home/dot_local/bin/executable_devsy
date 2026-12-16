@@ -1,39 +1,44 @@
 #!/bin/sh
-# Wrapper for the pinned devpod binary in ~/.local/libexec. Adds the
-# dotfiles-script env flags to every `devpod up`: a no-scope GitHub token for
+# Wrapper for the pinned devsy binary in ~/.local/libexec. Adds the
+# dotfiles-script env flags to every `devsy workspace up` (alias `ws up`): a no-scope GitHub token for
 # mise's rate limit, plus MISE_QUIET and CXXFLAGS=-w to keep bootstrap output
-# readable. Run ~/.local/libexec/devpod directly to bypass this.
+# readable. Run ~/.local/libexec/devsy directly to bypass this.
 #
 # The one script in ~/.local/bin that deliberately does NOT handle `--help`
 # itself. Every other one prints its own usage and exits 0; this is a
-# pass-through wrapper, and someone typing `devpod --help` wants devpod's help,
+# pass-through wrapper, and someone typing `devsy --help` wants devsy's help,
 # not a note about the wrapper. Intercepting it would hide the thing they asked
 # for. Everything here is forwarded, including that.
 set -eu
 
-real="$HOME/.local/libexec/devpod"
+real="$HOME/.local/libexec/devsy"
+# The ~/.config/devpod/ paths and the "devpod ..." vault item names are kept from
+# the DevPod era on purpose: restore-secrets, secrets-check and the vault use them.
 env_file="$HOME/.config/devpod/dotfiles-env"
 
 # Missing binary means the external has not landed, or this platform skips it.
 if [ ! -x "$real" ]; then
-	echo "devpod: $real is missing — run 'chezmoi apply' to fetch it" >&2
+	echo "devsy: $real is missing — run 'chezmoi apply' to fetch it" >&2
 	exit 127
 fi
 
-# Walk the arguments rather than reading $1: flags may precede the subcommand,
-# and a lot of them take a value in the next argument. The first non-flag
-# argument is the subcommand, the second is the workspace source, which the
-# per-project token lookup keys on.
+# Walk the arguments rather than reading $1: flags may appear anywhere,
+# including between `workspace` and `up`, and a lot of them take a value in the
+# next argument. The first two non-flag arguments are the command path
+# (`workspace up` or its alias `ws up`), the third is the workspace source, which
+# the per-project token lookup keys on.
 #
-# The list used to hold four global flags and nothing else, so `devpod up --ide
-# vscode ../other-project` parsed `vscode` as the source — and `vscode` is not a
-# directory, so the lookup fell back to $PWD and handed *this* project's
-# fine-grained token to a container built for a different repo. Every existing
-# test used the bare `devpod up .` form, so the entire walk was uncovered.
+# A flag missing from the value-taking list shifts the walk by one: `devsy
+# workspace up --ide vscode ../other-project` would parse `vscode` as the source,
+# which is not a directory; a $PWD fallback would then hand *this* project's
+# fine-grained token to a container built for a different repo. The
+# lists below come from `devsy workspace up --help` plus the global flags;
+# booleans and counters (-v, -q, -d, --debug) take no value and are not listed.
 #
 # `--flag=value` needs no entry: the value is attached, so the argument after it
 # is genuinely the next argument. Only the space-separated form skips.
-sub=""
+sub1=""
+sub2=""
 src=""
 src_seen=0
 skip=0
@@ -43,20 +48,29 @@ for arg in "$@"; do
 		continue
 	fi
 	case "$arg" in
-	# globals
-	--context | --devpod-home | --log-output | --provider | \
-		--devcontainer-image | --devcontainer-path | --dotfiles | \
-		--dotfiles-script | --dotfiles-script-env | --dotfiles-script-env-file | \
-		--fallback-image | --git-clone-strategy | --git-ssh-signing-key | \
-		--id | --ide | --ide-option | --init-env | --machine | \
-		--prebuild-repository | --provider-option | --source | --ssh-config | \
-		--workspace-env | --workspace-env-file)
+	# global and `workspace up` flags that take a value
+	--context | --home | --log-level | --log-output | --provider | --result-format | \
+		--build-secret | --cache-from | --container-data-folder | --container-user | \
+		--devcontainer | --devcontainer-image | --devcontainer-overlay | \
+		--display-name | --dotfiles | --dotfiles-script | --dotfiles-script-env | \
+		--dotfiles-script-env-file | --dotfiles-target-path | --env | \
+		--fallback-image | --feature-secrets-file | --features | --from-snapshot | \
+		--gidmap | --git-clone-strategy | --git-lfs-mode | --git-ssh-signing-key | \
+		--git-token | --git-token-username | --gpu-availability | --id | \
+		--id-label | --ide | --ide-launch | --ide-option | --init-env | --machine | \
+		--mount | --platform | --prebuild-repo | --provider-option | --remote-user | \
+		--secret | --secrets-file | --source | --ssh-config | --ssh-host-alias | \
+		--terminal-columns | --terminal-rows | --uidmap | --update-remote-user-uid | \
+		--user-env-probe | --userns | --workspace-env | --workspace-env-file | \
+		--workspace-folder | --workspace-mount-consistency)
 		skip=1
 		;;
 	-*) ;;
 	*)
-		if [ -z "$sub" ]; then
-			sub="$arg"
+		if [ -z "$sub1" ]; then
+			sub1="$arg"
+		elif [ -z "$sub2" ]; then
+			sub2="$arg"
 		else
 			src="$arg"
 			src_seen=1
@@ -65,6 +79,11 @@ for arg in "$@"; do
 		;;
 	esac
 done
+
+is_up=0
+case "$sub1" in
+workspace | ws) [ "$sub2" = "up" ] && is_up=1 ;;
+esac
 
 ws_env=""
 
@@ -85,7 +104,7 @@ project_token() {
 	# mint a token for.
 	#
 	# Two cases, and the difference matters more than it looks. No source
-	# argument at all is the common `devpod up` / `devpod up .` shape, and $PWD
+	# argument at all is the common `devsy workspace up` / `devsy workspace up .` shape, and $PWD
 	# is the right answer. A source argument that is *not* a directory means
 	# either a flag value this walk failed to recognise or an existing
 	# workspace addressed by name — and in both cases $PWD is a different
@@ -95,7 +114,7 @@ project_token() {
 	if [ "$src_seen" = 1 ]; then
 		proj="$1"
 		if [ ! -d "$proj" ]; then
-			echo "devpod: '$proj' is not a local directory; not injecting a project token." >&2
+			echo "devsy: '$proj' is not a local directory; not injecting a project token." >&2
 			return 1
 		fi
 	else
@@ -131,7 +150,7 @@ project_token() {
 	}' "$tokens"
 }
 
-if [ "$sub" = "up" ]; then
+if [ "$is_up" = 1 ]; then
 	set -- "$@" --dotfiles-script-env MISE_QUIET=1 \
 		--dotfiles-script-env CXXFLAGS=-w
 	# The flag carries the path, never the value — `ps` would show the value.
@@ -147,7 +166,7 @@ if [ "$sub" = "up" ]; then
 	if [ -n "$tok" ]; then
 		# GH_TOKEN, not GITHUB_TOKEN/MISE_GITHUB_TOKEN: mise reads those and
 		# must keep using the no-scope PAT above.
-		ws_env="${XDG_RUNTIME_DIR:-$HOME/.cache}/devpod-workspace-env.$$"
+		ws_env="${XDG_RUNTIME_DIR:-$HOME/.cache}/devsy-workspace-env.$$"
 		(
 			umask 077
 			printf 'GH_TOKEN=%s\n' "$tok" >"$ws_env"
@@ -157,7 +176,7 @@ if [ "$sub" = "up" ]; then
 	fi
 fi
 
-# `exec` elsewhere so devpod owns the terminal and signals; the env-file path
+# `exec` elsewhere so devsy owns the terminal and signals; the env-file path
 # stays in the foreground so the file can be removed afterwards.
 if [ -n "$ws_env" ]; then
 	trap cleanup EXIT HUP INT TERM

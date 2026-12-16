@@ -177,7 +177,7 @@ asked=0
 # Ask for the token on the terminal. Deliberately ignores --quiet: the apply
 # path passes it, and a hang with no visible question is worse than noise.
 # Refuses without --prompt so the shell rc never blocks a new terminal, and
-# without a tty so `chezmoi apply </dev/null` (CI, devpod) never blocks either.
+# without a tty so `chezmoi apply </dev/null` (CI, devsy) never blocks either.
 # /dev/tty is readable even when stdin is redirected, so `-t 0` is the gate and
 # stdin is what gets read.
 ask_pat() {

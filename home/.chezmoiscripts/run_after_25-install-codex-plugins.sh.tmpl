@@ -7,7 +7,7 @@
 # does -- so a managed copy would revert whatever Codex last recorded and show
 # as permanent drift on every apply. It also sits next to auth.json, and
 # nothing in this repo goes near that directory's credentials. Same reasoning,
-# and the same shape, as run_onchange_after_30-configure-devpod: the CLI is the
+# and the same shape, as run_onchange_after_30-configure-devsy: the CLI is the
 # interface, the file is Codex's.
 #
 # A plain `run_after`, not a `run_onchange`, for the reason the enable scripts
@@ -46,7 +46,7 @@ if ! command -v node >/dev/null 2>&1; then
 fi
 
 # `marketplace list` doubles as the "is it already there?" test, the way the
-# devpod script uses `provider use` for the same purpose. Adding an already
+# devsy script uses `provider use` for the same purpose. Adding an already
 # added marketplace is not obviously harmless -- it could re-resolve the pin --
 # so this asks rather than adding blindly every apply.
 if ! codex plugin marketplace list 2>/dev/null | grep -q "^${ponytail_marketplace}[[:space:]]"; then
