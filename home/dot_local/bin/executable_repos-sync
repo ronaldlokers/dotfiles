@@ -76,7 +76,7 @@ for repo in "${REPOS[@]}"; do
 	echo "repos-sync: cloning $repo" >&2
 	# HTTPS, not SSH: the gh credential helper in ~/.config/git/config already
 	# authenticates it, and this machine has no SSH *auth* key — only a signing
-	# key. HTTPS also works unchanged inside a devpod container, which has the
+	# key. HTTPS also works unchanged inside a devsy container, which has the
 	# gh token but not necessarily a forwarded agent.
 	if git clone --quiet "https://$repo.git" "$target"; then
 		cloned=$((cloned + 1))

@@ -6,8 +6,8 @@
 # ~/.codex/config.toml is not managed and cannot be: Codex writes it itself --
 # per-project trust levels, and a trusted_hash per hook that changes whenever a
 # hook does -- so a managed copy would be permanent drift. The CLI is the
-# interface, the same arrangement run_onchange_after_30-configure-devpod has
-# with DevPod.
+# interface, the same arrangement run_onchange_after_30-configure-devsy has
+# with Devsy.
 #
 # The assertions are against a transcript of the `codex` calls, because that is
 # all this script does. Two failures matter and neither shows in an exit code:

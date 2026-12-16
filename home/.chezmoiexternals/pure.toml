@@ -1,5 +1,5 @@
 # The checksums below are on GitHub's *generated* tag tarballs, which is a
-# weaker pin than mise's or devpod's release assets and worth being precise
+# weaker pin than mise's or devsy's release assets and worth being precise
 # about. A tag is mutable — a maintainer can move it, and nothing about the URL
 # would change — so without a hash "pinned to v1.2.3" means "pinned to whatever
 # v1.2.3 points at today". The hash closes that. What it cannot promise is

@@ -53,7 +53,7 @@ run_enable() {
 # the one that runs first. Under `set -eu` a refused reload killed the script
 # non-zero, and chezmoi stops applying on a non-zero run_ script — so a user
 # manager having a bad day silently cost the file secrets, the host packages and
-# the DevPod config, all of which are numbered after this one.
+# the Devsy config, all of which are numbered after this one.
 @test "a failed daemon-reload does not abort the apply" {
 	run_enable SYSTEMCTL_RELOAD_RC=1
 	[ "$status" -eq 0 ]

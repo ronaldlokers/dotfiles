@@ -59,7 +59,7 @@ if [ ! -s "$template/devcontainer.json" ] || [ ! -s "$template/post-create.sh" ]
 fi
 
 # The directory name, verbatim. Casing is left alone: a project called WalkFit
-# should show up as WalkFit in `devpod list`, not walkfit.
+# should show up as WalkFit in `devsy list`, not walkfit.
 name="$(basename "$PWD")"
 
 # A name with a quote, backslash or control character cannot go raw into the

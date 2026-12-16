@@ -324,7 +324,7 @@ EOF
 	! grep -q "^login" "$STUB_LOG"
 }
 
-# CI, mise run verify and devpod up all apply with stdin closed.
+# CI, mise run verify and devsy workspace up all apply with stdin closed.
 @test "--prompt without a terminal does not prompt" {
 	run env HOME="$HOME" STUB_LOG="$STUB_LOG" PATH="$BIN:$PATH" PASS_INFO_RC=1 \
 		sh "$SCRIPT" --quiet --prompt </dev/null
@@ -345,7 +345,7 @@ EOF
 # masks a wrong `-t 1` before anything prints. This polarity is the one that
 # actually discriminates: a real terminal at the keyboard (stdin) must still
 # get prompted even when stdout happens to be piped elsewhere (a log, `| tee`,
-# a redirected devpod exec) — that has nothing to do with whether anyone can
+# a redirected devsy exec) — that has nothing to do with whether anyone can
 # answer. A future edit to `-t 1` would silently stop prompting here even
 # though the terminal is genuinely interactive.
 @test "the prompt is gated on stdin being a terminal, not stdout" {

@@ -2,7 +2,7 @@
 # Enable the systemd user ssh-agent so its socket actually exists — the
 # old "activate once per machine" manual step was easy to forget, which
 # left SSH_AUTH_SOCK (then set via environment.d) pointing at a dead
-# socket and broke DevPod's agent forwarding from Omarchy.
+# socket and broke Devsy's agent forwarding from Omarchy.
 #
 # A plain `run_after`, not a `run_onchange`, for the same reason the host
 # package script is one: chezmoi records a run_onchange script's hash the moment
@@ -14,7 +14,7 @@
 # apply finish the job.
 set -eu
 
-# Only where a systemd user manager is running (hosts, not devpod
+# Only where a systemd user manager is running (hosts, not devsy
 # containers — there the agent is forwarded in, not started locally).
 # Probe the manager's own socket, not `systemctl` exit codes: devcontainer
 # images ship a systemctl shim that exits 0 with a "systemd is not
@@ -28,7 +28,7 @@ fi
 # that was not. A non-zero exit from a run_ script does not merely skip this
 # unit, it aborts the whole apply — chezmoi stops, and every script numbered
 # after this one (restoring the file secrets, installing the host packages,
-# configuring DevPod) never runs. A user manager that refuses a reload is not a
+# configuring Devsy) never runs. A user manager that refuses a reload is not a
 # reason to leave the machine half-provisioned.
 if ! systemctl --user daemon-reload; then
     echo "Could not reload the systemd user manager; continuing." >&2

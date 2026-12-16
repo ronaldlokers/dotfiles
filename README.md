@@ -1,7 +1,7 @@
 # dotfiles
 
 Personal dotfiles, managed with [chezmoi](https://chezmoi.io). Arch/Omarchy host
-plus [DevPod](https://devpod.sh) containers, one source tree for both.
+plus [Devsy](https://github.com/devsy-org/devsy) containers, one source tree for both.
 
 How to install, restore and use it. Why it is built this way lives in
 [`docs/design-notes.md`](docs/design-notes.md); what to do when a credential
@@ -36,7 +36,7 @@ expires.
 Applying pulls in the rest automatically:
 
 - **externals** (`.chezmoiexternals/`) — mise, pure, zsh/tmux plugins, tv
-  channels, k9s, pass-cli, moshi-hook. Refreshed weekly; devpod, pass-cli and
+  channels, k9s, pass-cli, moshi-hook. Refreshed weekly; devsy, pass-cli and
   moshi-hook are host-only.
 - **mise install** whenever `dot_config/mise/config.toml.tmpl` or this machine's
   profiles change — the pinned CLI/TUI tool list, applied to containers too
@@ -72,7 +72,7 @@ update-check timer runs it too, so a stale check notifies without being asked.
 
 One item cannot be re-issued: **`sops age keys`**. A new age key can be
 generated, but nothing already encrypted to the old one can be read again. The
-`gh` token, both DevPod tokens, the sugarrush config and the git signing key
+`gh` token, both Devsy tokens, the sugarrush config and the git signing key
 can all be revoked and re-minted; SSH keys can too, painfully.
 
 So the offline copy is one small file:
@@ -165,8 +165,8 @@ or empty means `Dotfiles`.
 | `gh` token | `~/.config/gh/hosts.yml` | `gh hosts.yml` | both |
 | sugarrush config | `~/.config/sugarrush/config.toml` | `sugarrush config` | both |
 | sops age keys | `~/.config/sops/age/keys.txt` | `sops age keys` | personal |
-| DevPod container token | `~/.config/devpod/dotfiles-env` | `devpod dotfiles-env` | personal |
-| DevPod project tokens | `~/.config/devpod/project-tokens` | `devpod project-tokens` | personal |
+| Devsy container token | `~/.config/devpod/dotfiles-env` | `devpod dotfiles-env` | personal |
+| Devsy project tokens | `~/.config/devpod/project-tokens` | `devpod project-tokens` | personal |
 
 The last column is the fourth field on the `restore` line. Unmarked means every
 machine; marked means only that profile restores it — and only that profile
@@ -479,7 +479,7 @@ for a touch — but `sudo -v` then a non-interactive apply works.
 | `dot_claude/` | Claude Code: global `CLAUDE.md`, statusline, `rtk-rewrite` hook, `modify_settings.json` (which plugins and marketplaces are enabled) |
 | `dot_config/omarchy/branding/` | screensaver branding, generated from `assets/`. Host-only |
 | `dot_config/hypr/` | the three customised Hyprland files: `monitors.lua` (scaling for the 34" ultrawide, personal only), `bindings.lua` and `looknfeel.lua`. Host only; the rest of `~/.config/hypr` is Omarchy's |
-| `dot_local/bin/` | own scripts: `repos-sync`, `devcontainer-init`, `dotfiles-update-check`, `proton-ssh-load`, `hypr-center-master` (SUPER + M, lays the active workspace out 25/50/25), and `devpod` (wrapper for the binary in `~/.local/libexec`) |
+| `dot_local/bin/` | own scripts: `repos-sync`, `devcontainer-init`, `dotfiles-update-check`, `proton-ssh-load`, `hypr-center-master` (SUPER + M, lays the active workspace out 25/50/25), and `devsy` (wrapper for the binary in `~/.local/libexec`) |
 | `.chezmoiexternals/` | pinned downloads, every one checksummed |
 | `assets/` (repo root) | source artwork; never copied into `$HOME` |
 
@@ -560,7 +560,7 @@ clones are registered with zoxide, which puts them in the `Ctrl-F` picker.
 ```sh
 cd ~/Projects/github.com/ronaldlokers/someproject
 devcontainer-init      # --force to overwrite an existing .devcontainer/
-devpod up .
+devsy workspace up .
 ```
 
 The starter (`archlinux:base`, git, zsh, sudo, openssh, mise, a `dev` user at
@@ -568,10 +568,16 @@ uid 1000, and a post-create hook running `mise install`) is deliberately thin �
 ports, mounts and extra packages belong in the per-project copy. Edit it at
 `dot_local/share/exact_devcontainer-template/`.
 
-DevPod applies these dotfiles inside the container itself. The host side is
-configured by `run_onchange_after_30-configure-devpod.sh.tmpl`, and
-`~/.local/bin/devpod` wraps every `devpod up` with a no-scope GitHub token and
-quiet-mode env. Run `~/.local/libexec/devpod` to bypass the wrapper.
+Devsy applies these dotfiles inside the container itself. The host side is
+configured by `run_onchange_after_30-configure-devsy.sh.tmpl`, and
+`~/.local/bin/devsy` wraps every `devsy workspace up` with a no-scope GitHub token and
+quiet-mode env. Run `~/.local/libexec/devsy` to bypass the wrapper.
+
+**Migrating from DevPod.** Devsy replaces DevPod and does not migrate its
+workspaces. Before applying, delete the old ones with the old binary
+(`devpod delete <name>`): the apply removes `~/.local/bin/devpod`. Then recreate
+each with `devsy workspace up .`, and remove `~/.devpod` afterwards. The vault
+items and `~/.config/devpod/` token files keep their DevPod-era names on purpose.
 
 **Git in a container needs no token**: the ssh-agent is forwarded and github
 HTTPS remotes are rewritten to SSH there, so clone, push and signing work with
@@ -660,7 +666,7 @@ container to prove the host-only gates skip. A green `check` is the strongest
 signal available locally, not a guarantee the pipeline will pass.
 
 `verify` is the one that matters before pushing: it redirects `/dev/null` into
-the apply, reproducing the no-TTY conditions of `devpod up` and CI.
+the apply, reproducing the no-TTY conditions of `devsy workspace up` and CI.
 
 `shells` starts each interactive shell and fails on any output at all, because
 neither rc file is shellcheck'd — they are sourced, not executed — and a
@@ -712,7 +718,7 @@ mise run prune             # needs a human: shows a dry run, then asks
   branding screensaver` (regenerate from `assets/` — see
   [`assets/README.md`](assets/README.md)), and `/plugin` enable/disable in
   Claude Code (edit `dot_claude/modify_settings.json`). `~/.ssh/config` and
-  `~/.devpod/config.yaml` are deliberately unmanaged for the same reason.
+  Devsy's `config.yaml` in its home are deliberately unmanaged for the same reason.
 - **Claude Code's plugin cache can lose your marketplaces.** A sweep on
   2026-08-08 removed the three non-official ones from
   `~/.claude/plugins/known_marketplaces.json` while `settings.json` still
@@ -731,7 +737,7 @@ mise run prune             # needs a human: shows a dry run, then asks
   is being skipped; `chmod g-w` on the directory brings its completions back.
 - **Never run `omarchy-setup-zsh`.** It replaces `~/.zshrc` and `~/.bashrc`,
   which chezmoi owns.
-- **A lapsed DevPod PAT fails a long way from the cause.** `devpod up` dies
+- **A lapsed Devsy PAT fails a long way from the cause.** `devsy workspace up` dies
   partway through a container build with `rate limit exceeded`, which looks
   exactly like the anonymous-quota bug the token exists to fix. The weekly check
   now asks GitHub directly whether the token is still accepted, so it is caught

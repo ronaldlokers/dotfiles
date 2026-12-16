@@ -4,7 +4,7 @@
 # config.d/*.conf, on a file chezmoi deliberately does not manage. Everything it
 # guards is a property of a file this repo never gets to see: whether the
 # Include sits above the first Host block, whether the config is a symlink
-# DevPod owns, whether a rewrite preserved the mode OpenSSH insists on. None of
+# Devsy owns, whether a rewrite preserved the mode OpenSSH insists on. None of
 # that is reachable from a clean-HOME apply, which only ever exercises the
 # "no config yet" branch.
 
@@ -135,7 +135,7 @@ run_script() {
 #
 # chezmoi stops applying the moment a run_ script exits non-zero, and this one
 # is numbered 13. Refusing a config someone else owns used to take out scripts
-# 14, 20 and 30 with it — the file secrets, the host packages, the DevPod
+# 14, 20 and 30 with it — the file secrets, the host packages, the Devsy
 # config — so an ssh config this script deliberately does not manage decided
 # whether the rest of the machine got provisioned. The refusal stays; only its
 # blast radius changes.

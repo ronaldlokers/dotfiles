@@ -1,0 +1,26 @@
+{{- /* Devsy drives containers, so it belongs on the host. Gated on
+       is-container and is-devsy-platform (the asset is linux-amd64 only),
+       both shared with the configure script. */ -}}
+{{- if and (eq (includeTemplate "is-container" .) "false") (eq (includeTemplate "is-devsy-platform" .) "true") -}}
+# renovate: datasource=github-releases depName=devsy-org/devsy
+{{ $devsyVersion := "v1.27.1" }}
+# Pinned to an immutable release asset. Lands in libexec, not on PATH:
+# ~/.local/bin/devsy is a wrapper that execs this.
+#
+# The checksum is weaker than mise's next door, and knowing why matters: devsy-org
+# publishes no checksum file with this release — devsy-linux-amd64 is the asset
+# used — so this hash is the per-asset `digest` GitHub's release API reports,
+# which matched the downloaded file. That buys tamper-evidence going forward (a
+# silently swapped asset at the same tag now fails the apply), but it is GitHub's
+# own record of the upload, not a signature from the publisher. If devsy ever
+# starts publishing checksums, take it from there instead.
+#
+# Renovate cannot update this line, so a version bump that leaves it stale fails
+# the apply loudly. Bump version and checksum together.
+[".local/libexec/devsy"]
+type = "file"
+executable = true
+url = "https://github.com/devsy-org/devsy/releases/download/{{ $devsyVersion }}/devsy-linux-amd64"
+checksum.sha256 = "2be0800ab69b8f53c67ff9e668364b332cd4aa5952a3d3a36d8914ddf7ebd541"
+refreshPeriod = "168h"
+{{- end -}}

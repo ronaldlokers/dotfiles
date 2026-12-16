@@ -63,7 +63,7 @@ keywords = ["BEGIN AGE ENCRYPTED FILE"]
 # Second — and this is the uncomfortable one — the repo's own history. Before
 # the move to Proton Pass this repo really did carry `chezmoi --encrypt` blobs,
 # and they are still in the history of a public repository: the sops age key,
-# the gh token, the ssh signing key, the DevPod env, the sugarrush config. They
+# the gh token, the ssh signing key, the Devsy env, the sugarrush config. They
 # are listed here by their exact historical paths, every one of which is a file
 # that no longer exists and cannot come back. That is what makes the allowlist
 # safe: it exempts named history, not a pattern that a future mistake could

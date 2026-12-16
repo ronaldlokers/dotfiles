@@ -43,8 +43,8 @@ replaced.
 | **ssh auth key** | vault (ssh-key item), the ssh-agent | every forge and host that trusts it | yes, painfully — every `authorized_keys` |
 | **AUR ssh key** | vault (ssh-key item) | AUR package publishing | yes |
 | **`gh` token** | vault item `gh hosts.yml` → `~/.config/gh/hosts.yml` | GitHub as you: `gist, read:org, repo, workflow` | yes |
-| **DevPod container PAT** | vault item `devpod dotfiles-env` | GitHub API rate limit only, no scopes | yes |
-| **DevPod project tokens** | vault item `devpod project-tokens` | one repo each, fine-grained | yes |
+| **Devsy container PAT** | vault item `devpod dotfiles-env` | GitHub API rate limit only, no scopes | yes |
+| **Devsy project tokens** | vault item `devpod project-tokens` | one repo each, fine-grained | yes |
 | **sugarrush config** | vault item `sugarrush config` | the sugarrush service | yes |
 | **`RENOVATE_TOKEN`** | GitHub Actions secret | this repo, as the Renovate bot | yes |
 | **Moshi pairing secret** | `moshi-hook` file store on the host | drives Claude Code on this machine from a paired phone | yes |
@@ -151,9 +151,9 @@ All three are cheap to replace and none of them is worth agonising over:
 
 - **`gh` token** — `gh auth refresh` or mint a new one in GitHub's settings,
   update the `gh hosts.yml` vault item, `chezmoi apply`.
-- **DevPod container PAT** — no scopes at all; it exists only to lift the
+- **Devsy container PAT** — no scopes at all; it exists only to lift the
   anonymous API rate limit. Mint, update `devpod dotfiles-env`, apply.
-- **DevPod project tokens** — fine-grained and per-repo. Replace the affected
+- **Devsy project tokens** — fine-grained and per-repo. Replace the affected
   line in `devpod project-tokens`, apply.
 
 Revoke the old one at GitHub rather than only replacing it locally. A token that

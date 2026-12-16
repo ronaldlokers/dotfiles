@@ -107,7 +107,7 @@ in_project() {
 }
 
 # Casing is left alone on purpose: a project called WalkFit should show up as
-# WalkFit in `devpod list`, not walkfit.
+# WalkFit in `devsy list`, not walkfit.
 @test "the directory's casing is preserved" {
 	in_project WalkFit
 	[ "$status" -eq 0 ]

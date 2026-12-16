@@ -34,7 +34,7 @@ if [ -e "$db" ]; then
 fi
 
 # `atuin import auto` picks an importer from $SHELL, which a script run by
-# chezmoi during a devpod bootstrap can't be trusted to have — name both
+# chezmoi during a devsy bootstrap can't be trusted to have — name both
 # shells explicitly instead, each guarded on its history file existing.
 if [ -f "$HOME/.zsh_history" ]; then
 	echo "atuin-import: importing zsh history" >&2

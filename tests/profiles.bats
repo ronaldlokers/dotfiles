@@ -60,7 +60,7 @@ profiles() {
 }
 
 # A machine that has never been asked is a personal one. The prompt only runs
-# on an interactive init; CI, `mise run verify` and `devpod up` have no TTY and
+# on an interactive init; CI, `mise run verify` and `devsy workspace up` have no TTY and
 # must land somewhere sensible rather than on an empty role.
 @test "a machine that was never asked is personal" {
 	rm -f "$HOME/.config/chezmoi/chezmoi.toml"

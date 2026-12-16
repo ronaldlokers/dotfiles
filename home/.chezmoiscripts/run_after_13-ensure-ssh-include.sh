@@ -1,5 +1,5 @@
 #!/bin/sh
-# ~/.ssh/config is co-owned with DevPod, so chezmoi does not manage it. chezmoi
+# ~/.ssh/config is co-owned with Devsy, so chezmoi does not manage it. chezmoi
 # owns ~/.ssh/config.d/10-dotfiles.conf instead; this script only asserts the
 # Include line is present.
 #
@@ -28,7 +28,7 @@ include_line="Include config.d/*.conf"
 #
 # This is a run_after script, so chezmoi treats a non-zero exit as a failed
 # apply and stops: everything numbered after this one — restoring the file
-# secrets (14), installing the host packages (20), configuring DevPod (30) —
+# secrets (14), installing the host packages (20), configuring Devsy (30) —
 # never runs. So the two conditions below, both of which mean "someone else
 # owns this file and I am deliberately staying out of it", took the whole
 # machine down with them. The file this script does not manage is not more
