@@ -48,6 +48,10 @@
 #   PASS_HANG_ONLY restricts the sleep to one verb (`info`, `login`,
 #                  `ssh-agent`), so a test can prove the bound is on every call
 #                  rather than only the first one
+# A devcontainer carries the agent token in its environment, and proton-ssh-load
+# would pick it up instead of what a test set up.
+unset PROTON_PASS_PERSONAL_ACCESS_TOKEN PROTON_PASS_SESSION_DIR PROTON_PASS_AGENT_REASON
+
 make_pass_cli_stub() {
 	local bin="$1"
 	mkdir -p "$bin"

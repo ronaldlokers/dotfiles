@@ -343,3 +343,12 @@ run_args() {
 	run_up
 	assert_no_token
 }
+
+@test "an empty agent token file adds no variable beside another token" {
+	rm -f "$TOKENS"
+	printf 'sk-ant-oat-test\n' >"$HOME/.config/devpod/claude-token"
+	printf '\n' >"$HOME/.config/devpod/agent-token"
+	run_up
+	grep -qx -- "ENVFILE: CLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat-test" "$STUB_LOG"
+	! grep -q -- "PROTON_PASS" "$STUB_LOG"
+}
