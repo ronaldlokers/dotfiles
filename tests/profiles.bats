@@ -361,3 +361,29 @@ STUB
 		[ "$(sort -u "$HOME/urls-$tool")" = "https://github.com/o/r" ]
 	done
 }
+
+# --- pass-cli ----------------------------------------------------------------
+
+# is-container stats /.dockerenv, which a test cannot fake, so substitute its
+# answer into the template.
+render_pass_cli() {
+	sed "s/(includeTemplate \"is-container\" \.)/\"$1\"/" "$REPO/home/.chezmoiexternals/pass-cli.toml" |
+		env -u XDG_CONFIG_HOME -u XDG_DATA_HOME -u XDG_STATE_HOME \
+			-u XDG_CACHE_HOME HOME="$HOME" chezmoi execute-template --source "$REPO"
+}
+
+@test "a container gets pass-cli and a host still does" {
+	set_role personal
+	for is_container in true false; do
+		run render_pass_cli "$is_container"
+		[ "$status" -eq 0 ]
+		[[ "$output" == *'.local/bin/pass-cli'* ]]
+	done
+}
+
+@test "a work container gets no pass-cli" {
+	set_role work
+	run render_pass_cli true
+	[ "$status" -eq 0 ]
+	[[ "$output" != *'.local/bin/pass-cli'* ]]
+}
