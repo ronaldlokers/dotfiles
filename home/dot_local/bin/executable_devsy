@@ -2,8 +2,8 @@
 # Wrapper for the pinned devsy binary in ~/.local/libexec. Adds the
 # dotfiles-script env flags to every `devsy workspace up` (alias `ws up`): a no-scope GitHub token for
 # mise's rate limit, plus MISE_QUIET and CXXFLAGS=-w to keep bootstrap output
-# readable, and to every workspace a GH_TOKEN for its repo and Claude Code's
-# token when there are any. Run ~/.local/libexec/devsy directly to bypass this.
+# readable, and to every workspace a GH_TOKEN for its repo, Claude Code's token
+# and the Proton agent token when there are any. Run ~/.local/libexec/devsy directly to bypass this.
 #
 # The one script in ~/.local/bin that deliberately does NOT handle `--help`
 # itself. Every other one prints its own usage and exits 0; this is a
@@ -17,6 +17,7 @@ real="$HOME/.local/libexec/devsy"
 # the DevPod era on purpose: restore-secrets, secrets-check and the vault use them.
 env_file="$HOME/.config/devpod/dotfiles-env"
 claude_token_file="$HOME/.config/devpod/claude-token"
+agent_token_file="$HOME/.config/devpod/agent-token"
 
 # Missing binary means the external has not landed, or this platform skips it.
 if [ ! -x "$real" ]; then
@@ -173,7 +174,12 @@ if [ "$is_up" = 1 ]; then
 	if [ -r "$claude_token_file" ]; then
 		claude_tok="$(tr -d '[:space:]' <"$claude_token_file")"
 	fi
-	if [ -n "$tok" ] || [ -n "$claude_tok" ]; then
+	# Read-only, Agents vault only; containers use it with `pass-cli login`.
+	agent_tok=""
+	if [ -r "$agent_token_file" ]; then
+		agent_tok="$(tr -d '[:space:]' <"$agent_token_file")"
+	fi
+	if [ -n "$tok" ] || [ -n "$claude_tok" ] || [ -n "$agent_tok" ]; then
 		# GH_TOKEN, not GITHUB_TOKEN/MISE_GITHUB_TOKEN: mise reads those and
 		# must keep using the no-scope PAT above.
 		ws_env="${XDG_RUNTIME_DIR:-$HOME/.cache}/devsy-workspace-env.$$"
@@ -182,8 +188,9 @@ if [ "$is_up" = 1 ]; then
 			: >"$ws_env"
 			[ -z "$tok" ] || printf 'GH_TOKEN=%s\n' "$tok" >>"$ws_env"
 			[ -z "$claude_tok" ] || printf 'CLAUDE_CODE_OAUTH_TOKEN=%s\n' "$claude_tok" >>"$ws_env"
+			[ -z "$agent_tok" ] || printf 'PROTON_PASS_PERSONAL_ACCESS_TOKEN=%s\n' "$agent_tok" >>"$ws_env"
 		)
-		unset tok claude_tok
+		unset tok claude_tok agent_tok
 		set -- "$@" --workspace-env-file "$ws_env"
 	fi
 fi
