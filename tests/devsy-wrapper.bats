@@ -298,3 +298,29 @@ run_args() {
 	[ "$status" -eq 0 ]
 	! grep -q -- '--dotfiles-script-env' "$STUB_LOG"
 }
+
+# --- Claude Code's token --------------------------------------------------------
+
+@test "the claude token is passed as CLAUDE_CODE_OAUTH_TOKEN next to the project token" {
+	write_tokens 'ronaldlokers/homelab=tok-clean\n'
+	printf 'sk-ant-oat-test\n' >"$HOME/.config/devpod/claude-token"
+	run_up
+	assert_token tok-clean
+	grep -qx -- "ENVFILE: CLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat-test" "$STUB_LOG"
+}
+
+@test "the claude token alone still gets a workspace env file, without GH_TOKEN" {
+	rm -f "$TOKENS"
+	printf '  sk-ant-oat-test  \n' >"$HOME/.config/devpod/claude-token"
+	run_up
+	[ "$status" -eq 0 ]
+	grep -qx -- "ENVFILE: CLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat-test" "$STUB_LOG"
+	! grep -q -- "ENVFILE: GH_TOKEN" "$STUB_LOG"
+}
+
+@test "an empty claude token file passes no token" {
+	rm -f "$TOKENS"
+	printf '\n' >"$HOME/.config/devpod/claude-token"
+	run_up
+	assert_no_token
+}

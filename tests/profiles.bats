@@ -301,14 +301,16 @@ restore_titles_for() {
 	[[ "$output" != *"sops age keys"* ]]
 	[[ "$output" != *"devpod dotfiles-env"* ]]
 	[[ "$output" != *"devpod project-tokens"* ]]
+	[[ "$output" != *"devpod claude-token"* ]]
 	[[ "$output" != *"gemini api key"* ]]
 }
 
-@test "a personal machine still restores all six" {
+@test "a personal machine still restores all seven" {
 	run restore_titles_for personal
 	[ "$status" -eq 0 ]
-	[ "$(printf '%s\n' "$output" | grep -c .)" -eq 6 ]
+	[ "$(printf '%s\n' "$output" | grep -c .)" -eq 7 ]
 	[[ "$output" == *"gemini api key"* ]]
+	[[ "$output" == *"devpod claude-token"* ]]
 }
 
 @test "the offline export and its counterpart are not installed on a work machine" {
