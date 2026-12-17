@@ -333,3 +333,29 @@ restore_titles_for() {
 	run ssh -G -F "$REPO/home/private_dot_ssh/exact_private_config.d/private_10-dotfiles.conf" github.com
 	[[ "$output" == *"knownhostscommand /bin/echo github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"* ]]
 }
+
+# A container's git config rewrites https://github.com/ to SSH so pushes work.
+# Provisioning only reads public repositories and may have no usable ssh-agent,
+# so the rewrite must not reach it.
+@test "mise install and codex plugins fetch over https despite the ssh rewrite" {
+	set_role personal
+	mkdir -p "$HOME/.local/bin" "$HOME/.config/git" "$HOME/.config/mise"
+	printf '[url "git@github.com:"]\n\tinsteadOf = https://github.com/\n' >"$HOME/.config/git/config"
+	for tool in mise codex node; do
+		cat >"$HOME/.local/bin/$tool" <<'STUB'
+#!/bin/sh
+git ls-remote --get-url https://github.com/o/r >>"$HOME/urls-${0##*/}"
+STUB
+		chmod +x "$HOME/.local/bin/$tool"
+	done
+
+	for script in run_onchange_after_install_packages run_after_25-install-codex-plugins; do
+		render_template "$REPO/home/.chezmoiscripts/$script.sh.tmpl" "$HOME/$script.sh" "$PATH"
+		env -u XDG_CONFIG_HOME -u GIT_CONFIG_GLOBAL HOME="$HOME" \
+			PATH="$HOME/.local/bin:$PATH" bash "$HOME/$script.sh"
+	done
+
+	for tool in mise codex; do
+		[ "$(sort -u "$HOME/urls-$tool")" = "https://github.com/o/r" ]
+	done
+}
