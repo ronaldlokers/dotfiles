@@ -2,8 +2,9 @@
 # Wrapper for the pinned devsy binary in ~/.local/libexec. Adds the
 # dotfiles-script env flags to every `devsy workspace up` (alias `ws up`): a no-scope GitHub token for
 # mise's rate limit, plus MISE_QUIET and CXXFLAGS=-w to keep bootstrap output
-# readable, and to every workspace a GH_TOKEN for its repo, Claude Code's token
-# and the Proton agent token when there are any. Run ~/.local/libexec/devsy directly to bypass this.
+# readable, and to every workspace a GH_TOKEN for its repo and Claude Code's token
+# when there are any. Projects listed in agent-projects also get the Proton
+# agent token. Run ~/.local/libexec/devsy directly to bypass this.
 #
 # The one script in ~/.local/bin that deliberately does NOT handle `--help`
 # itself. Every other one prints its own usage and exits 0; this is a
@@ -94,15 +95,8 @@ cleanup() {
 	[ -n "$ws_env" ] && rm -f "$ws_env"
 }
 
-# Opt-in per-project GitHub token, for projects whose workflow needs the GitHub
-# API (`gh pr create`). Git itself needs none — containers use the forwarded
-# agent. ~/.config/devpod/project-tokens is `owner/repo=token`, 0600, restored
-# from the Proton Pass vault and empty on a machine with no entries yet; each
-# entry should be fine-grained and limited to that one repo.
-project_token() {
-	tokens="$HOME/.config/devpod/project-tokens"
-	[ -r "$tokens" ] || return 1
-
+# `owner/repo` of the project being built, which per-project secrets key on.
+repo_key() {
 	# Key on the push remote, not the directory name: a fork is what you can
 	# mint a token for.
 	#
@@ -117,7 +111,7 @@ project_token() {
 	if [ "$src_seen" = 1 ]; then
 		proj="$1"
 		if [ ! -d "$proj" ]; then
-			echo "devsy: '$proj' is not a local directory; not injecting a project token." >&2
+			echo "devsy: '$proj' is not a local directory; not injecting project tokens." >&2
 			return 1
 		fi
 	else
@@ -133,12 +127,23 @@ project_token() {
 			-e 's|^https://github\.com/||' \
 			-e 's|\.git$||')"
 	[ -n "$key" ] || return 1
+	printf '%s\n' "$key"
+}
+
+# Opt-in per-project GitHub token, for projects whose workflow needs the GitHub
+# API (`gh pr create`). Git itself needs none — containers use the forwarded
+# agent. ~/.config/devpod/project-tokens is `owner/repo=token`, 0600, restored
+# from the Proton Pass vault and empty on a machine with no entries yet; each
+# entry should be fine-grained and limited to that one repo.
+project_token() {
+	tokens="$HOME/.config/devpod/project-tokens"
+	[ -n "$1" ] && [ -r "$tokens" ] || return 1
 
 	# Tolerate the spacing a web-edited vault note invites. Splitting on the
 	# first `=` by hand keeps a value containing `=` intact, and the fields are
 	# never assigned to: assigning to $1 rebuilds $0 joined by OFS, which would
 	# turn the separators into spaces and corrupt the value.
-	awk -v k="$key" '
+	awk -v k="$1" '
 	{
 		line = $0
 		sub(/^[[:space:]]+/, "", line)
@@ -165,7 +170,8 @@ if [ "$is_up" = 1 ]; then
 	# "not injecting a project token" refusal, and a refusal nobody sees is
 	# indistinguishable from a project that simply has no token entry. Every
 	# noisy command inside already silences itself.
-	tok="$(project_token "$src" || true)"
+	key="$(repo_key "$src" || true)"
+	tok="$(project_token "$key" || true)"
 	# Claude Code's long-lived token (`claude setup-token`), for every
 	# workspace: the container's Claude cannot use the host's login, whose
 	# refresh token rotates and would log one side out. An empty file is no
@@ -175,8 +181,12 @@ if [ "$is_up" = 1 ]; then
 		claude_tok="$(tr -d '[:space:]' <"$claude_token_file")"
 	fi
 	# Read-only, Agents vault only; containers use it with `pass-cli login`.
+	# Anything in the workspace can read it, so only the projects listed in
+	# agent-projects (one `owner/repo` per line) get it.
 	agent_tok=""
-	if [ -r "$agent_token_file" ]; then
+	if [ -n "$key" ] && [ -r "$agent_token_file" ] &&
+		awk -v k="$key" '$1 == k { found = 1 } END { exit !found }' \
+			"$HOME/.config/devpod/agent-projects" 2>/dev/null; then
 		agent_tok="$(tr -d '[:space:]' <"$agent_token_file")"
 	fi
 	if [ -n "$tok" ] || [ -n "$claude_tok" ] || [ -n "$agent_tok" ]; then

@@ -46,7 +46,7 @@ replaced.
 | **Devsy container PAT** | vault item `devpod dotfiles-env` | GitHub API rate limit only, no scopes | yes |
 | **Devsy project tokens** | vault item `devpod project-tokens` | one repo each, fine-grained | yes |
 | **Devsy Claude token** | vault item `devpod claude-token` | Claude Code as you, in every devsy workspace (`claude setup-token`, valid a year) | yes — revoke at claude.ai, run `claude setup-token` again, update the item, apply |
-| **Devcontainer agent token** | vault item `devcontainer agent token` | reads the whole `Agents` vault, from any devsy workspace (expires after 3 months) | yes — `pass-cli agent delete`; to renew, `pass-cli agent renew`, update the item, apply |
+| **Devcontainer agent token** | vault item `devcontainer agent token` | reads the whole `Agents` vault, from any workspace of a project listed in `~/.config/devpod/agent-projects` (expires after 3 months) | yes — `pass-cli agent delete`; to renew, `pass-cli agent renew`, update the item, apply |
 | **sugarrush config** | vault item `sugarrush config` | the sugarrush service | yes |
 | **`RENOVATE_TOKEN`** | GitHub Actions secret | this repo, as the Renovate bot | yes |
 | **Moshi pairing secret** | `moshi-hook` file store on the host | drives Claude Code on this machine from a paired phone | yes |

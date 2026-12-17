@@ -236,7 +236,7 @@ run_args() {
 	write_tokens 'ronaldlokers/homelab=tok-clean\n'
 	run_args workspace up --some-future-flag its-value "$PROJ"
 	assert_no_token
-	[[ "$output" == *"not injecting a project token"* ]]
+	[[ "$output" == *"not injecting project tokens"* ]]
 }
 
 # A workspace addressed by the name Devsy gave it, rather than by path. Not an
@@ -327,9 +327,55 @@ run_args() {
 
 # --- The agents-vault token -----------------------------------------------------
 
+allow_agent() {
+	printf '%b' "$1" >"$HOME/.config/devpod/agent-projects"
+}
+
+# Absence checks keep the Claude token present, so an env file is always written
+# and only the Proton variable is in question.
+with_tokens() {
+	rm -f "$TOKENS"
+	printf 'sk-ant-oat-test\n' >"$HOME/.config/devpod/claude-token"
+	printf 'pst_test::key\n' >"$HOME/.config/devpod/agent-token"
+}
+
+assert_no_agent_token() {
+	[ "$status" -eq 0 ]
+	grep -q -- "ENVFILE: CLAUDE_CODE_OAUTH_TOKEN=" "$STUB_LOG"
+	! grep -q -- "PROTON_PASS" "$STUB_LOG"
+}
+
+@test "a project that is not listed gets no agent token" {
+	with_tokens
+	allow_agent 'ronaldlokers/homelab-other\n# ronaldlokers/homelab\n'
+	run_up
+	assert_no_agent_token
+}
+
+@test "no agent-projects file means no agent token" {
+	with_tokens
+	run_up
+	assert_no_agent_token
+}
+
+@test "a listed project is matched despite comments and stray spaces" {
+	with_tokens
+	allow_agent '# projects\nronaldlokers/other\n  ronaldlokers/homelab  \n'
+	run_up
+	grep -qx -- "ENVFILE: PROTON_PASS_PERSONAL_ACCESS_TOKEN=pst_test::key" "$STUB_LOG"
+}
+
+@test "a source that is not a directory gets no agent token from the working directory" {
+	with_tokens
+	allow_agent 'ronaldlokers/homelab\n'
+	run_args workspace up my-existing-workspace
+	assert_no_agent_token
+}
+
 @test "the agent token is passed as PROTON_PASS_PERSONAL_ACCESS_TOKEN, alone and trimmed" {
 	rm -f "$TOKENS"
 	printf '  pst_test::key  \n' >"$HOME/.config/devpod/agent-token"
+	allow_agent 'ronaldlokers/homelab\n'
 	run_up
 	[ "$status" -eq 0 ]
 	grep -qx -- "ENVFILE: PROTON_PASS_PERSONAL_ACCESS_TOKEN=pst_test::key" "$STUB_LOG"

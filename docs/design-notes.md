@@ -826,7 +826,9 @@ nothing from Proton at bootstrap. The one exception came later: a read-only
 agent token for the `Agents` vault, passed into the running workspace so Claude
 Code and Codex can read it the way Proton intends agents to, with a reason on
 each read. The token is usable by anything in the workspace until it expires or
-is revoked.
+is revoked, so the wrapper passes it only to the projects listed in
+`home/dot_config/private_devpod/agent-projects`, keyed on the push remote like
+the per-project GitHub token, and to none when the source is not a directory.
 
 A container has no keyring, so `pass-cli` there needs
 `PROTON_PASS_KEY_PROVIDER=fs`, which keeps the session key in the session
