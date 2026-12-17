@@ -42,12 +42,13 @@ fi
 #
 # `--flag=value` needs no entry: the value is attached, so the argument after it
 # is genuinely the next argument. Only the space-separated form skips.
-# These build from something other than the positional argument or $PWD, so no
+# These can build something other than the positional argument or $PWD (--id may
+# name an existing workspace), so no
 # per-project token applies. Scanned separately: the walk below stops early.
 other_source=0
 for arg in "$@"; do
 	case "$arg" in
-	--source | --source=* | --from-snapshot | --from-snapshot=*) other_source=1 ;;
+	--source | --source=* | --from-snapshot | --from-snapshot=* | --id | --id=*) other_source=1 ;;
 	esac
 done
 
@@ -119,7 +120,7 @@ project_dir() {
 	# token ends up inside another repo's container, so it fails closed: no
 	# token, and the container simply does without.
 	if [ "$other_source" = 1 ]; then
-		echo "devsy: --source/--from-snapshot given; not injecting project tokens." >&2
+		echo "devsy: --source/--from-snapshot/--id given; not injecting project tokens." >&2
 		return 1
 	elif [ "$src_seen" = 1 ]; then
 		proj="$1"

@@ -410,9 +410,9 @@ assert_no_agent_token() {
 	assert_no_agent_token
 }
 
-@test "--source builds something else, so neither project token is injected" {
+@test "--source or --id can build something else, so neither project token is injected" {
 	for flag in "--source git:https://example.com/x" "--source=git:https://example.com/x" \
-		"--from-snapshot snap" "--from-snapshot=snap"; do
+		"--from-snapshot snap" "--from-snapshot=snap" "--id other" "--id=other"; do
 		with_tokens
 		write_tokens 'ronaldlokers/homelab=tok-clean\n'
 		allow_agent "$PROJ\n"
