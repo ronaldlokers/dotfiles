@@ -302,15 +302,17 @@ restore_titles_for() {
 	[[ "$output" != *"devpod dotfiles-env"* ]]
 	[[ "$output" != *"devpod project-tokens"* ]]
 	[[ "$output" != *"devpod claude-token"* ]]
+	[[ "$output" != *"devcontainer agent token"* ]]
 	[[ "$output" != *"gemini api key"* ]]
 }
 
-@test "a personal machine still restores all seven" {
+@test "a personal machine still restores all eight" {
 	run restore_titles_for personal
 	[ "$status" -eq 0 ]
-	[ "$(printf '%s\n' "$output" | grep -c .)" -eq 7 ]
+	[ "$(printf '%s\n' "$output" | grep -c .)" -eq 8 ]
 	[[ "$output" == *"gemini api key"* ]]
 	[[ "$output" == *"devpod claude-token"* ]]
+	[[ "$output" == *"devcontainer agent token"* ]]
 }
 
 @test "the offline export and its counterpart are not installed on a work machine" {
@@ -358,4 +360,30 @@ STUB
 	for tool in mise codex; do
 		[ "$(sort -u "$HOME/urls-$tool")" = "https://github.com/o/r" ]
 	done
+}
+
+# --- pass-cli ----------------------------------------------------------------
+
+# is-container stats /.dockerenv, which a test cannot fake, so substitute its
+# answer into the template.
+render_pass_cli() {
+	sed "s/(includeTemplate \"is-container\" \.)/\"$1\"/" "$REPO/home/.chezmoiexternals/pass-cli.toml" |
+		env -u XDG_CONFIG_HOME -u XDG_DATA_HOME -u XDG_STATE_HOME \
+			-u XDG_CACHE_HOME HOME="$HOME" chezmoi execute-template --source "$REPO"
+}
+
+@test "a container gets pass-cli and a host still does" {
+	set_role personal
+	for is_container in true false; do
+		run render_pass_cli "$is_container"
+		[ "$status" -eq 0 ]
+		[[ "$output" == *'.local/bin/pass-cli'* ]]
+	done
+}
+
+@test "a work container gets no pass-cli" {
+	set_role work
+	run render_pass_cli true
+	[ "$status" -eq 0 ]
+	[[ "$output" != *'.local/bin/pass-cli'* ]]
 }

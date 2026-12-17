@@ -324,3 +324,31 @@ run_args() {
 	run_up
 	assert_no_token
 }
+
+# --- The agents-vault token -----------------------------------------------------
+
+@test "the agent token is passed as PROTON_PASS_PERSONAL_ACCESS_TOKEN, alone and trimmed" {
+	rm -f "$TOKENS"
+	printf '  pst_test::key  \n' >"$HOME/.config/devpod/agent-token"
+	run_up
+	[ "$status" -eq 0 ]
+	grep -qx -- "ENVFILE: PROTON_PASS_PERSONAL_ACCESS_TOKEN=pst_test::key" "$STUB_LOG"
+	grep -qx -- "MODE: 600" "$STUB_LOG"
+	! grep -q -- "^ARGV:.*pst_test" "$STUB_LOG"
+}
+
+@test "an empty agent token file passes no token" {
+	rm -f "$TOKENS"
+	printf '\n' >"$HOME/.config/devpod/agent-token"
+	run_up
+	assert_no_token
+}
+
+@test "an empty agent token file adds no variable beside another token" {
+	rm -f "$TOKENS"
+	printf 'sk-ant-oat-test\n' >"$HOME/.config/devpod/claude-token"
+	printf '\n' >"$HOME/.config/devpod/agent-token"
+	run_up
+	grep -qx -- "ENVFILE: CLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat-test" "$STUB_LOG"
+	! grep -q -- "PROTON_PASS" "$STUB_LOG"
+}

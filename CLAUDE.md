@@ -20,9 +20,10 @@ The rules, which is all this file is for:
 - **A failed or empty fetch must leave the existing file alone.** Stale beats
   truncated — writing an empty fetch through destroy the only copy on the
   machine, and exit 0 doing it. `tests/restore-secrets.bats` pin both paths.
-- **Containers get nothing from Proton by design** — no `pass-cli`, no session.
+- **Containers get one thing from Proton**: a read-only agent token for the
+  `Agents` vault, which `pass-cli` there logs in with. No human session.
   Git there use the forwarded ssh-agent; the Devsy token arrive as an env file.
-  Do not "fix" a container by reaching for the vault.
+  Do not "fix" a container by reaching for the `Dotfiles` or `Work` vault.
 
 Where the detail live, so it is not restated here: `README.md` for which secret
 maps to which vault item and target, `docs/design-notes.md` for why it works

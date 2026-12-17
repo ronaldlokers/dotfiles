@@ -822,7 +822,17 @@ requests an hour per IP — less than this repo's tool list, so a cold container
 fails partway through with `rate limit exceeded` and takes the whole apply with
 it. The host is unaffected because `gh` is authenticated there; a container has
 no `gh` session, because `hosts.yml` comes from the vault and containers get
-nothing from Proton by design.
+nothing from Proton at bootstrap. The one exception came later: a read-only
+agent token for the `Agents` vault, passed into the running workspace so Claude
+Code and Codex can read it the way Proton intends agents to, with a reason on
+each read. The token is usable by anything in the workspace until it expires or
+is revoked.
+
+A container has no keyring, so `pass-cli` there needs
+`PROTON_PASS_KEY_PROVIDER=fs`, which keeps the session key in the session
+directory. Codex's own sandbox (bubblewrap) cannot create namespaces inside a
+devsy container, so Codex reaches `pass-cli` there only with a command run
+outside that sandbox.
 
 So `~/.config/devpod/dotfiles-env` holds a **fine-grained** PAT as
 `MISE_GITHUB_TOKEN`, and `~/.local/bin/devsy` — a managed wrapper script — hands

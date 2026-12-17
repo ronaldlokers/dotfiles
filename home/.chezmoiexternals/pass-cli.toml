@@ -1,11 +1,12 @@
-{{- /* Proton Pass CLI. Host-only: a container has no Proton session.
+{{- /* Proton Pass CLI. On every host, and in personal containers, where
+       the agents use it with the read-only token the devsy wrapper passes in.
 
        An external rather than a mise pin because Proton ships it from
        proton.me and it is not in the mise registry. Bump by hand — version and
        hash come as a pair from
        https://proton.me/download/pass-cli/versions.json, which is why Renovate
        is not wired up. */ -}}
-{{- if and (eq (includeTemplate "is-container" .) "false") (eq .chezmoi.os "linux") (eq .chezmoi.arch "amd64") -}}
+{{- if and (or (eq (includeTemplate "is-container" .) "false") (contains " personal " (includeTemplate "profiles" .))) (eq .chezmoi.os "linux") (eq .chezmoi.arch "amd64") -}}
 {{ $passCliVersion := "2.2.3" }}
 [".local/bin/pass-cli"]
 type = "file"

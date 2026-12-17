@@ -167,6 +167,8 @@ or empty means `Dotfiles`.
 | sops age keys | `~/.config/sops/age/keys.txt` | `sops age keys` | personal |
 | Devsy container token | `~/.config/devpod/dotfiles-env` | `devpod dotfiles-env` | personal |
 | Devsy project tokens | `~/.config/devpod/project-tokens` | `devpod project-tokens` | personal |
+| Devsy Claude token | `~/.config/devpod/claude-token` | `devpod claude-token` | personal |
+| Devcontainer agent token | `~/.config/devpod/agent-token` | `devcontainer agent token` | personal |
 
 The last column is the fourth field on the `restore` line. Unmarked means every
 machine; marked means only that profile restores it — and only that profile
