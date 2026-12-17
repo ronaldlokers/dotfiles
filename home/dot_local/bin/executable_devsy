@@ -19,6 +19,7 @@ real="$HOME/.local/libexec/devsy"
 env_file="$HOME/.config/devpod/dotfiles-env"
 claude_token_file="$HOME/.config/devpod/claude-token"
 agent_token_file="$HOME/.config/devpod/agent-token"
+agent_projects="$HOME/.config/devpod/agent-projects"
 
 # Missing binary means the external has not landed, or this platform skips it.
 if [ ! -x "$real" ]; then
@@ -41,6 +42,15 @@ fi
 #
 # `--flag=value` needs no entry: the value is attached, so the argument after it
 # is genuinely the next argument. Only the space-separated form skips.
+# These build from something other than the positional argument or $PWD, so no
+# per-project token applies. Scanned separately: the walk below stops early.
+other_source=0
+for arg in "$@"; do
+	case "$arg" in
+	--source | --source=* | --from-snapshot | --from-snapshot=*) other_source=1 ;;
+	esac
+done
+
 sub1=""
 sub2=""
 src=""
@@ -95,8 +105,8 @@ cleanup() {
 	[ -n "$ws_env" ] && rm -f "$ws_env"
 }
 
-# `owner/repo` of the project being built, which per-project secrets key on.
-repo_key() {
+# The host directory being built, which per-project secrets key on.
+project_dir() {
 	# Key on the push remote, not the directory name: a fork is what you can
 	# mint a token for.
 	#
@@ -108,7 +118,10 @@ repo_key() {
 	# project from the one being built. Falling back there is how one repo's
 	# token ends up inside another repo's container, so it fails closed: no
 	# token, and the container simply does without.
-	if [ "$src_seen" = 1 ]; then
+	if [ "$other_source" = 1 ]; then
+		echo "devsy: --source/--from-snapshot given; not injecting project tokens." >&2
+		return 1
+	elif [ "$src_seen" = 1 ]; then
 		proj="$1"
 		if [ ! -d "$proj" ]; then
 			echo "devsy: '$proj' is not a local directory; not injecting project tokens." >&2
@@ -117,7 +130,12 @@ repo_key() {
 	else
 		proj="$PWD"
 	fi
-	url="$(git -C "$proj" remote get-url --push origin 2>/dev/null)" || return 1
+	(cd "$proj" && pwd -P)
+}
+
+# Its push remote as `owner/repo`.
+repo_key() {
+	url="$(git -C "$1" remote get-url --push origin 2>/dev/null)" || return 1
 	[ -n "$url" ] || return 1
 
 	# Both remote URL forms reduce to owner/repo.
@@ -158,6 +176,22 @@ project_token() {
 	}' "$tokens"
 }
 
+# Whether directory $1 is listed in agent-projects. Keyed on the host path, not
+# the git remote: a container can rewrite its project's .git/config.
+agent_allowed() {
+	[ -n "$1" ] && [ -r "$agent_projects" ] || return 1
+	while read -r entry || [ -n "$entry" ]; do
+		# shellcheck disable=SC2088 # a literal ~ written in the list, expanded here
+		case "$entry" in
+		"~/"*) entry="$HOME/${entry#??}" ;;
+		/*) ;;
+		*) continue ;;
+		esac
+		[ "$(cd "$entry" 2>/dev/null && pwd -P)" != "$1" ] || return 0
+	done <"$agent_projects"
+	return 1
+}
+
 if [ "$is_up" = 1 ]; then
 	set -- "$@" --dotfiles-script-env MISE_QUIET=1 \
 		--dotfiles-script-env CXXFLAGS=-w
@@ -170,8 +204,9 @@ if [ "$is_up" = 1 ]; then
 	# "not injecting a project token" refusal, and a refusal nobody sees is
 	# indistinguishable from a project that simply has no token entry. Every
 	# noisy command inside already silences itself.
-	key="$(repo_key "$src" || true)"
-	tok="$(project_token "$key" || true)"
+	proj="$(project_dir "$src" || true)"
+	tok=""
+	[ -z "$proj" ] || tok="$(project_token "$(repo_key "$proj" || true)" || true)"
 	# Claude Code's long-lived token (`claude setup-token`), for every
 	# workspace: the container's Claude cannot use the host's login, whose
 	# refresh token rotates and would log one side out. An empty file is no
@@ -182,11 +217,9 @@ if [ "$is_up" = 1 ]; then
 	fi
 	# Read-only, Agents vault only; containers use it with `pass-cli login`.
 	# Anything in the workspace can read it, so only the projects listed in
-	# agent-projects (one `owner/repo` per line) get it.
+	# agent-projects (one directory per line) get it.
 	agent_tok=""
-	if [ -n "$key" ] && [ -r "$agent_token_file" ] &&
-		awk -v k="$key" '$1 == k { found = 1 } END { exit !found }' \
-			"$HOME/.config/devpod/agent-projects" 2>/dev/null; then
+	if agent_allowed "$proj" && [ -r "$agent_token_file" ]; then
 		agent_tok="$(tr -d '[:space:]' <"$agent_token_file")"
 	fi
 	if [ -n "$tok" ] || [ -n "$claude_tok" ] || [ -n "$agent_tok" ]; then
