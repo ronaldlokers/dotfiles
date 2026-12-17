@@ -33,5 +33,9 @@ config="$HOME/.config/mise/config.toml"
 export MISE_GLOBAL_CONFIG_FILE="$config"
 cd /
 
+# Public repositories only, so skip the git config: in containers it rewrites
+# https://github.com/ to SSH, which fails without a usable ssh-agent.
+export GIT_CONFIG_GLOBAL=/dev/null
+
 mise trust "$config"
 mise install

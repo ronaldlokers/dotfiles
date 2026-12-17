@@ -45,6 +45,10 @@ if ! command -v node >/dev/null 2>&1; then
 	exit 0
 fi
 
+# Public repositories only, so skip the git config: in containers it rewrites
+# https://github.com/ to SSH, which fails without a usable ssh-agent.
+export GIT_CONFIG_GLOBAL=/dev/null
+
 # `marketplace list` doubles as the "is it already there?" test, the way the
 # devsy script uses `provider use` for the same purpose. Adding an already
 # added marketplace is not obviously harmless -- it could re-resolve the pin --
