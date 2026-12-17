@@ -89,7 +89,7 @@ assert_no_token() {
 }
 
 @test "a clean entry is passed as GH_TOKEN" {
-	write_tokens 'ronaldlokers/homelab=tok-clean\n'
+	write_tokens "$PROJ=tok-clean\n"
 	run_up
 	assert_token tok-clean
 }
@@ -97,7 +97,7 @@ assert_no_token() {
 # The fault that prompted this: a note edited in a browser picked up a leading
 # space, and `$1 == k` silently stopped matching.
 @test "a leading space on the line still matches" {
-	write_tokens '   ronaldlokers/homelab=tok-lead\n'
+	write_tokens "   $PROJ=tok-lead\n"
 	run_up
 	assert_token tok-lead
 }
@@ -107,13 +107,13 @@ assert_no_token() {
 	# file are invisible, and most editors strip them on save — which would
 	# make this test pass without ever testing anything.
 	pad="   "
-	write_tokens "ronaldlokers/homelab=tok-trail${pad}\n"
+	write_tokens "$PROJ=tok-trail${pad}\n"
 	run_up
 	assert_token tok-trail
 }
 
 @test "spaces either side of the equals still match" {
-	write_tokens 'ronaldlokers/homelab = tok-spaced\n'
+	write_tokens "$PROJ = tok-spaced\n"
 	run_up
 	assert_token tok-spaced
 }
@@ -121,28 +121,27 @@ assert_no_token() {
 # Regression guard, not a driver: the current `-F=` implementation already gets
 # this right, and the rewrite must not lose it. Splitting on the first `=` only.
 @test "a value containing an equals sign comes back intact" {
-	write_tokens 'ronaldlokers/homelab=tok=with=equals\n'
+	write_tokens "$PROJ=tok=with=equals\n"
 	run_up
 	assert_token 'tok=with=equals'
 }
 
 @test "an entry with an empty value passes no token" {
-	write_tokens 'ronaldlokers/homelab=\n'
+	write_tokens "$PROJ=\n"
 	run_up
 	assert_no_token
 }
 
 @test "a non-matching repo passes no token" {
-	write_tokens 'someone/other=tok-other\n'
+	write_tokens "/nonexistent/other=tok-other\n"
 	run_up
 	assert_no_token
 }
 
 # A prefix match would hand the private repo's PAT to the public repo's
-# container: ronaldlokers/homelab is a prefix of ronaldlokers/homelab-private,
-# and this fixture's project is the shorter of the two.
-@test "a key that is a prefix-superset of the repo passes no token" {
-	write_tokens 'ronaldlokers/homelab-private=tok-other\n'
+# container: this fixture's directory is a prefix of its -private sibling.
+@test "a key that is a prefix-superset of the directory passes no token" {
+	write_tokens "$PROJ-private=tok-other\n"
 	run_up
 	assert_no_token
 }
@@ -154,14 +153,14 @@ assert_no_token() {
 }
 
 @test "the workspace env file is written mode 0600" {
-	write_tokens 'ronaldlokers/homelab=tok-clean\n'
+	write_tokens "$PROJ=tok-clean\n"
 	run_up
 	assert_token tok-clean
 	grep -qx -- "MODE: 600" "$STUB_LOG"
 }
 
 @test "no workspace env file is left behind in XDG_RUNTIME_DIR" {
-	write_tokens 'ronaldlokers/homelab=tok-clean\n'
+	write_tokens "$PROJ=tok-clean\n"
 	run_up
 	assert_token tok-clean
 	[ -z "$(find "$XDG_RUNTIME_DIR" -name 'devsy-workspace-env.*' -print -quit)" ]
@@ -194,7 +193,7 @@ run_args() {
 @test "a value-taking flag before the source does not shift the walk" {
 	elsewhere="$BATS_TEST_TMPDIR/elsewhere"
 	mkdir -p "$elsewhere"
-	write_tokens 'ronaldlokers/homelab=tok-clean\n'
+	write_tokens "$PROJ=tok-clean\n"
 	run env HOME="$HOME" STUB_LOG="$STUB_LOG" \
 		XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
 		GIT_CONFIG_GLOBAL="$GIT_CONFIG_GLOBAL" GIT_CONFIG_SYSTEM="$GIT_CONFIG_SYSTEM" \
@@ -204,13 +203,13 @@ run_args() {
 }
 
 @test "the attached --flag=value form still finds the source" {
-	write_tokens 'ronaldlokers/homelab=tok-clean\n'
+	write_tokens "$PROJ=tok-clean\n"
 	run_args workspace up --ide=vscode "$PROJ"
 	assert_token tok-clean
 }
 
 @test "no source argument at all still resolves through the working directory" {
-	write_tokens 'ronaldlokers/homelab=tok-clean\n'
+	write_tokens "$PROJ=tok-clean\n"
 	run_args workspace up
 	assert_token tok-clean
 }
@@ -223,7 +222,7 @@ run_args() {
 	mkdir -p "$other"
 	git -C "$other" init -q
 	git -C "$other" remote add origin git@github.com:ronaldlokers/somethingelse.git
-	write_tokens 'ronaldlokers/homelab=tok-clean\n'
+	write_tokens "$PROJ=tok-clean\n"
 	run_args workspace up --ide vscode "$other"
 	assert_no_token
 }
@@ -233,7 +232,7 @@ run_args() {
 # not to quietly substitute $PWD, which is the wrong project by definition
 # whenever the walk has gone wrong.
 @test "an unrecognised value-taking flag refuses rather than falling back to PWD" {
-	write_tokens 'ronaldlokers/homelab=tok-clean\n'
+	write_tokens "$PROJ=tok-clean\n"
 	run_args workspace up --some-future-flag its-value "$PROJ"
 	assert_no_token
 	[[ "$output" == *"not injecting project tokens"* ]]
@@ -243,7 +242,7 @@ run_args() {
 # error and not this wrapper's business — but $PWD is not that workspace's
 # project either, so it declines the same way.
 @test "an existing workspace addressed by name gets no token" {
-	write_tokens 'ronaldlokers/homelab=tok-clean\n'
+	write_tokens "$PROJ=tok-clean\n"
 	run_args workspace up my-existing-workspace
 	assert_no_token
 }
@@ -251,7 +250,7 @@ run_args() {
 # --- the command path: `ws` alias, flags between words, no stray injection ---
 
 @test "the ws alias is recognised as an up" {
-	write_tokens 'ronaldlokers/homelab=tok-clean\n'
+	write_tokens "$PROJ=tok-clean\n"
 	run_args ws up "$PROJ"
 	assert_token tok-clean
 	grep -q -- '--dotfiles-script-env MISE_QUIET=1' "$STUB_LOG"
@@ -262,7 +261,7 @@ run_args() {
 @test "a value-taking flag between workspace and up still finds up and the source" {
 	elsewhere="$BATS_TEST_TMPDIR/elsewhere"
 	mkdir -p "$elsewhere"
-	write_tokens 'ronaldlokers/homelab=tok-clean\n'
+	write_tokens "$PROJ=tok-clean\n"
 	run env HOME="$HOME" STUB_LOG="$STUB_LOG" \
 		XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
 		GIT_CONFIG_GLOBAL="$GIT_CONFIG_GLOBAL" GIT_CONFIG_SYSTEM="$GIT_CONFIG_SYSTEM" \
@@ -274,7 +273,7 @@ run_args() {
 @test "a global flag before the command path does not shift the walk" {
 	elsewhere="$BATS_TEST_TMPDIR/elsewhere"
 	mkdir -p "$elsewhere"
-	write_tokens 'ronaldlokers/homelab=tok-clean\n'
+	write_tokens "$PROJ=tok-clean\n"
 	run env HOME="$HOME" STUB_LOG="$STUB_LOG" \
 		XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
 		GIT_CONFIG_GLOBAL="$GIT_CONFIG_GLOBAL" GIT_CONFIG_SYSTEM="$GIT_CONFIG_SYSTEM" \
@@ -286,14 +285,14 @@ run_args() {
 # The absence check: only `workspace up` / `ws up` gets the env flags. Anything
 # else — list, ssh, delete — passes through byte for byte.
 @test "a non-up command gets no injected flags" {
-	write_tokens 'ronaldlokers/homelab=tok-clean\n'
+	write_tokens "$PROJ=tok-clean\n"
 	run_args workspace list
 	[ "$status" -eq 0 ]
 	grep -qx -- 'ARGV: workspace list' "$STUB_LOG"
 }
 
 @test "a bare up outside the workspace command gets no injected flags" {
-	write_tokens 'ronaldlokers/homelab=tok-clean\n'
+	write_tokens "$PROJ=tok-clean\n"
 	run_args up "$PROJ"
 	[ "$status" -eq 0 ]
 	! grep -q -- '--dotfiles-script-env' "$STUB_LOG"
@@ -302,7 +301,7 @@ run_args() {
 # --- Claude Code's token --------------------------------------------------------
 
 @test "the claude token is passed as CLAUDE_CODE_OAUTH_TOKEN next to the project token" {
-	write_tokens 'ronaldlokers/homelab=tok-clean\n'
+	write_tokens "$PROJ=tok-clean\n"
 	printf 'sk-ant-oat-test\n' >"$HOME/.config/devpod/claude-token"
 	run_up
 	assert_token tok-clean
@@ -347,7 +346,7 @@ assert_no_agent_token() {
 
 @test "a project that is not listed gets no agent token" {
 	with_tokens
-	allow_agent 'ronaldlokers/homelab-other\n# ronaldlokers/homelab\n'
+	allow_agent "$PROJ-other\n# $PROJ\n"
 	run_up
 	assert_no_agent_token
 }
@@ -367,7 +366,7 @@ assert_no_agent_token() {
 
 @test "a source that is not a directory gets no agent token from the working directory" {
 	with_tokens
-	allow_agent 'ronaldlokers/homelab\n'
+	allow_agent "$PROJ\n"
 	run_args workspace up my-existing-workspace
 	assert_no_agent_token
 }
@@ -414,7 +413,7 @@ assert_no_agent_token() {
 	for flag in "--source git:https://example.com/x" "--source=git:https://example.com/x" \
 		"--from-snapshot snap" "--from-snapshot=snap" "--id other" "--id=other"; do
 		with_tokens
-		write_tokens 'ronaldlokers/homelab=tok-clean\n'
+		write_tokens "$PROJ=tok-clean\n"
 		allow_agent "$PROJ\n"
 		: >"$STUB_LOG"
 		# shellcheck disable=SC2086 # the space-separated forms are two arguments
@@ -427,4 +426,19 @@ assert_no_agent_token() {
 		assert_no_agent_token
 		! grep -q -- "ENVFILE: GH_TOKEN" "$STUB_LOG"
 	done
+}
+
+# The container can write the project's git config, so the remote proves nothing.
+@test "a directory whose remote names a listed repo gets no project token" {
+	write_tokens "ronaldlokers/homelab=tok-clean\n$BATS_TEST_TMPDIR/elsewhere=tok-other\n"
+	run_up
+	assert_no_token
+}
+
+@test "a ~/ entry matches the directory under HOME" {
+	mkdir -p "$HOME/work"
+	git init -q "$HOME/work/p"
+	write_tokens "~/work/p=tok-home\n"
+	run_args workspace up "$HOME/work/p"
+	assert_token tok-home
 }

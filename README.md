@@ -589,8 +589,9 @@ runs, but cannot copy them out.
 The GitHub **API** is the exception — `gh pr create` needs a token. Opt in per
 project:
 
-Add an `owner/repo=token` line to the **`devpod project-tokens`** note in the
-Dotfiles vault, then `chezmoi apply`. Surrounding whitespace is tolerated.
+Add a `/host/path/of/project=token` line (`~/` works) to the **`devpod project-tokens`** note in the
+Dotfiles vault, then `chezmoi apply`. Surrounding whitespace is tolerated. The key is the host directory, not the
+repo name, because a container can rewrite its project's `.git/config`.
 
 Emptying the note does **not** revoke the last token: a blank fetch trips the
 empty-fetch guard ("stale beats truncated") and the existing file — and the

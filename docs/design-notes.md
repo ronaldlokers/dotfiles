@@ -869,8 +869,9 @@ the helper already works and is what `gh repo clone` produces.
 
 What forwarding does *not* cover is the GitHub API: SSH cannot authenticate it,
 so `gh pr create`, `gh api` and the MCP server still need a token. That is what
-`~/.config/devpod/project-tokens` is for — `owner/repo=token`, mode 0600,
-restored from a single shared vault note and consulted by the wrapper for the
+`~/.config/devpod/project-tokens` is for — `/host/path/of/project=token`, mode 0600,
+keyed on the host directory because a container can rewrite its project's
+`.git/config`, restored from a single shared vault note and consulted by the wrapper for the
 workspace being started. "Single shared note" is a cost, not a detail: every
 machine that applies with a Proton session receives *every* entry in it, not
 just the ones it minted, so a token scoped to one host's project now sits at
