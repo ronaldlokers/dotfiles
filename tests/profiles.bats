@@ -326,3 +326,10 @@ restore_titles_for() {
 	! printf '%s\n' "$output" | grep -qx '.local/bin/dotfiles-secrets-export'
 	! printf '%s\n' "$output" | grep -qx '.local/bin/dotfiles-secrets-restore'
 }
+
+@test "ssh knows GitHub's host key without a known_hosts file" {
+	# A fresh container has none, and git there goes to GitHub over ssh, so
+	# `mise install` of a git-sourced tool failed host key verification.
+	run ssh -G -F "$REPO/home/private_dot_ssh/exact_private_config.d/private_10-dotfiles.conf" github.com
+	[[ "$output" == *"knownhostscommand /bin/echo github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"* ]]
+}
