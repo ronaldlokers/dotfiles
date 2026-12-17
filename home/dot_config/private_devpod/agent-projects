@@ -1,0 +1,3 @@
+# Projects whose devsy workspace gets the Proton Pass agent token, one
+# directory per line. Everything in such a workspace can read the Agents vault.
+~/Projects/github.com/ronaldlokers/confetti

@@ -21,7 +21,8 @@ The rules, which is all this file is for:
   truncated — writing an empty fetch through destroy the only copy on the
   machine, and exit 0 doing it. `tests/restore-secrets.bats` pin both paths.
 - **Containers get one thing from Proton**: a read-only agent token for the
-  `Agents` vault, which `pass-cli` there logs in with. No human session.
+  `Agents` vault, which `pass-cli` there logs in with. No human session. Only
+  projects in `~/.config/devpod/agent-projects` get it.
   Git there use the forwarded ssh-agent; the Devsy token arrive as an env file.
   Do not "fix" a container by reaching for the `Dotfiles` or `Work` vault.
 

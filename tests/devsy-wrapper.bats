@@ -236,7 +236,7 @@ run_args() {
 	write_tokens 'ronaldlokers/homelab=tok-clean\n'
 	run_args workspace up --some-future-flag its-value "$PROJ"
 	assert_no_token
-	[[ "$output" == *"not injecting a project token"* ]]
+	[[ "$output" == *"not injecting project tokens"* ]]
 }
 
 # A workspace addressed by the name Devsy gave it, rather than by path. Not an
@@ -327,9 +327,55 @@ run_args() {
 
 # --- The agents-vault token -----------------------------------------------------
 
+allow_agent() {
+	printf '%b' "$1" >"$HOME/.config/devpod/agent-projects"
+}
+
+# Absence checks keep the Claude token present, so an env file is always written
+# and only the Proton variable is in question.
+with_tokens() {
+	rm -f "$TOKENS"
+	printf 'sk-ant-oat-test\n' >"$HOME/.config/devpod/claude-token"
+	printf 'pst_test::key\n' >"$HOME/.config/devpod/agent-token"
+}
+
+assert_no_agent_token() {
+	[ "$status" -eq 0 ]
+	grep -q -- "ENVFILE: CLAUDE_CODE_OAUTH_TOKEN=" "$STUB_LOG"
+	! grep -q -- "PROTON_PASS" "$STUB_LOG"
+}
+
+@test "a project that is not listed gets no agent token" {
+	with_tokens
+	allow_agent 'ronaldlokers/homelab-other\n# ronaldlokers/homelab\n'
+	run_up
+	assert_no_agent_token
+}
+
+@test "no agent-projects file means no agent token" {
+	with_tokens
+	run_up
+	assert_no_agent_token
+}
+
+@test "a listed project is matched despite comments and stray spaces" {
+	with_tokens
+	allow_agent '# projects\n/nonexistent\n  ~/../proj  '
+	run_up
+	grep -qx -- "ENVFILE: PROTON_PASS_PERSONAL_ACCESS_TOKEN=pst_test::key" "$STUB_LOG"
+}
+
+@test "a source that is not a directory gets no agent token from the working directory" {
+	with_tokens
+	allow_agent 'ronaldlokers/homelab\n'
+	run_args workspace up my-existing-workspace
+	assert_no_agent_token
+}
+
 @test "the agent token is passed as PROTON_PASS_PERSONAL_ACCESS_TOKEN, alone and trimmed" {
 	rm -f "$TOKENS"
 	printf '  pst_test::key  \n' >"$HOME/.config/devpod/agent-token"
+	allow_agent "$PROJ\n"
 	run_up
 	[ "$status" -eq 0 ]
 	grep -qx -- "ENVFILE: PROTON_PASS_PERSONAL_ACCESS_TOKEN=pst_test::key" "$STUB_LOG"
@@ -351,4 +397,34 @@ run_args() {
 	run_up
 	grep -qx -- "ENVFILE: CLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat-test" "$STUB_LOG"
 	! grep -q -- "PROTON_PASS" "$STUB_LOG"
+}
+
+# The container can write the project's git config, so the remote proves nothing.
+@test "an unlisted directory pointing its remote at a listed repo gets no agent token" {
+	with_tokens
+	listed="$BATS_TEST_TMPDIR/listed"
+	git init -q "$listed"
+	git -C "$listed" remote add origin git@github.com:ronaldlokers/homelab.git
+	allow_agent "$listed\nronaldlokers/homelab\n"
+	run_up
+	assert_no_agent_token
+}
+
+@test "--source or --id can build something else, so neither project token is injected" {
+	for flag in "--source git:https://example.com/x" "--source=git:https://example.com/x" \
+		"--from-snapshot snap" "--from-snapshot=snap" "--id other" "--id=other"; do
+		with_tokens
+		write_tokens 'ronaldlokers/homelab=tok-clean\n'
+		allow_agent "$PROJ\n"
+		: >"$STUB_LOG"
+		# shellcheck disable=SC2086 # the space-separated forms are two arguments
+		run_args workspace up "$PROJ" $flag
+		assert_no_agent_token
+		! grep -q -- "ENVFILE: GH_TOKEN" "$STUB_LOG"
+		: >"$STUB_LOG"
+		# shellcheck disable=SC2086
+		run_args workspace up $flag
+		assert_no_agent_token
+		! grep -q -- "ENVFILE: GH_TOKEN" "$STUB_LOG"
+	done
 }
