@@ -7,6 +7,11 @@
 # helper already covers HTTPS.
 [url "git@github.com:"]
 	insteadOf = https://github.com/
+# Same story for signing: the agent is often not forwarded yet when chezmoi
+# renders signingkey (workspace creation), leaving it unset. Asking the agent at
+# commit time instead works whenever it is connected. signingkey wins if set.
+[gpg "ssh"]
+	defaultKeyCommand = ssh-add -L | grep git-signing
 {{ end -}}
 [credential "https://github.com"]
 	helper =
