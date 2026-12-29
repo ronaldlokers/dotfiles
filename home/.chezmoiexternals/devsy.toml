@@ -3,7 +3,7 @@
        both shared with the configure script. */ -}}
 {{- if and (eq (includeTemplate "is-container" .) "false") (eq (includeTemplate "is-devsy-platform" .) "true") -}}
 # renovate: datasource=github-releases depName=devsy-org/devsy
-{{ $devsyVersion := "v1.27.1" }}
+{{ $devsyVersion := "v1.37.0" }}
 # Pinned to an immutable release asset. Lands in libexec, not on PATH:
 # ~/.local/bin/devsy is a wrapper that execs this.
 #
